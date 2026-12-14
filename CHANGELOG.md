@@ -5,6 +5,11 @@ All notable changes to `ag-ui-geap` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-12-14
+
+### Fixed
+- `LICENSE` and `middleware/LICENSE` now contain the unmodified Apache License 2.0 text from <https://www.apache.org/licenses/LICENSE-2.0.txt>. The previous file was a reworded rendition (for example, sections 4 and 8 differed and the appendix was missing), so GitHub could not detect the license. The 0.4.0 wheel and sdist on PyPI include that earlier file; packages built from 0.4.2 onward include the unmodified text.
+
 ## [0.4.1] - 2026-12-14
 
 ### Security

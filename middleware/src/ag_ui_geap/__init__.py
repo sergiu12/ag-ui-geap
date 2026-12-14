@@ -26,4 +26,4 @@ __all__ = [
     "build_session_store",
     "create_app",
 ]
-__version__ = "0.4.1"
+__version__ = "0.4.2"

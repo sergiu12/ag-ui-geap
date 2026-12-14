@@ -1,4 +1,4 @@
-# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.4.1)
+# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.4.2)
 
 > [!CAUTION]
 > **Disclaimer**
@@ -11,7 +11,7 @@ A lightweight **AG-UI protocol middleware** that connects standard **Google ADK 
 
 **What is Agent Runtime?** [Agent Runtime](https://docs.cloud.google.com/gemini/platform/build/runtime) (formerly Vertex AI Agent Engine) is the fully managed, opinionated runtime on Gemini Platform for deploying, operating, and scaling agents built with ADK, LangChain, LangGraph, or other frameworks. It takes care of serving infrastructure, scaling, IAM, and VPC Service Controls, and exposes each deployed agent as a `ReasoningEngine` resource with `:query` and `:streamQuery` endpoints.
 
-**Version:** `0.4.1`
+**Version:** `0.4.2`
 
 ## Highlights
 
