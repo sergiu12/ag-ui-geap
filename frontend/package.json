@@ -6,7 +6,8 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@ag-ui/client": "^1.0.5",
@@ -22,7 +23,10 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.2.0",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

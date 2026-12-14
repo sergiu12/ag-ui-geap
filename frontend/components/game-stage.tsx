@@ -31,15 +31,17 @@ export function GameStage({
   const [elapsedSec, setElapsedSec] = useState(0);
 
   useEffect(() => {
-    if (!isBuilding) {
-      setElapsedSec(0);
-      return;
-    }
+    if (!isBuilding) return;
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       setElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt) / 1000)));
     }, 500);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      // Reset when the build finishes so the next run starts from 0s
+      // (done in cleanup to avoid a synchronous setState in the effect body).
+      setElapsedSec(0);
+    };
   }, [isBuilding]);
 
   const statusText = activityStatus || "Working on your request…";
