@@ -1,0 +1,38 @@
+# Local working files (never commit)
+.local/
+AGENTS.md
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# E2E test artifacts
+e2e/screenshots/
+test-results/
+playwright-report/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

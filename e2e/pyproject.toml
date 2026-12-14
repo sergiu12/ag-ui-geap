@@ -1,0 +1,21 @@
+[project]
+name = "ag-ui-geap-e2e"
+version = "0.1.0"
+description = "Automated Playwright E2E tests (local + Gemini Platform Computer Use sandbox over CDP)."
+requires-python = ">=3.11"
+dependencies = [
+    "google-auth>=2.35.0",
+    "httpx>=0.28.0",
+    "playwright>=1.49.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "google-cloud-agentplatform[agent-engines]>=2.2.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["."]
+
+[tool.ruff.lint.isort]
+known-first-party = ["test_game_builder_e2e"]
