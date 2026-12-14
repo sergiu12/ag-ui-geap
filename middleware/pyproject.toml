@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ag-ui-geap"
-version = "0.4.0"
+version = "0.4.1"
 description = "AG-UI protocol middleware connecting Google ADK agents on Gemini Platform Agent Runtime to CopilotKit and other AG-UI frontends."
 readme = "README.md"
 license = "Apache-2.0"

@@ -236,7 +236,7 @@ def create_app(
 
     app = FastAPI(
         title="AG-UI GEAP Middleware",
-        version="0.4.0",
+        version="0.4.1",
         description=(
             "Translates AG-UI protocol requests to Gemini Enterprise Agent Platform AdkApp."
         ),

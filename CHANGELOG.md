@@ -5,6 +5,29 @@ All notable changes to `ag-ui-geap` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-14
+
+### Security
+- **Frontend dependency hardening** (resolves the Dependabot alerts on `frontend/package-lock.json`):
+  - Upgraded `next` 15.5 → 16.5.1, which also pulls in patched `postcss` 8.5.23.
+  - Added npm `overrides` for vulnerable transitive dependencies that upstream packages still pin:
+    - `undici` → `^6.29.2` for `@ai-sdk/provider-utils@3`. This removes the vulnerable `undici@5` and `@fastify/busboy@2` copies.
+    - `graphql-scalars` → `^2.0.1` (fixes the `PhoneNumber` ReDoS).
+    - `@hono/node-server` → `^2.1.3` (fixes the `serveStatic` double-decode middleware bypass).
+    - `katex` → `^0.18.2` (fixes a `trust`-option bypass via pre-existing prototype pollution).
+  - Refreshed CopilotKit to 1.92.1, the latest stable 1.x release.
+  - One known advisory remains: `zod@3.25.76` (GHSA-mrhx-c7xc-m3w5). CopilotKit 1.x requires `zod ^3`, and there is no patched 3.x release. Forcing zod 4 silently breaks CopilotKit's `zod-to-json-schema` tool-schema generation. See [SECURITY.md](SECURITY.md).
+
+### Changed
+- Frontend migrated to Next.js 16:
+  - `next lint` (removed in Next.js 16) is replaced by the ESLint CLI with the native flat configs from `eslint-config-next@16`.
+  - Dropped the webpack-only `maplibre-gl` alias, since Turbopack is now the default bundler.
+  - Added a `typecheck` script and `engines.node >=20.9.0`.
+
+### Fixed
+- Frontend CI (`npm run lint` and `npm run build`) on Next.js 16.
+- The `GameStage` build timer no longer calls `setState` synchronously inside an effect (flagged by the `react-hooks/set-state-in-effect` rule).
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
