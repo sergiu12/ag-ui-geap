@@ -1,0 +1,305 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 940" width="1680" height="940" role="img" aria-labelledby="title desc">
+  <title id="title">ag-ui-geap Architecture and Runtime Deployment Topology</title>
+  <desc id="desc">Architecture diagram showing how ag-ui-geap bridges CopilotKit v2 UI in the end-user browser to an untouched standard ADK agent on Google Cloud Gemini Platform Agent Runtime via two Google Cloud Run services and an external pluggable session mapping store.</desc>
+  <defs>
+    <style>
+      .sans { font-family: "DejaVu Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .h1 { font-size: 30px; font-weight: 700; fill: #0F172A; }
+      .sub { font-size: 16px; fill: #475569; }
+      .zone-lbl { font-size: 13.5px; font-weight: 700; letter-spacing: 0.06em; }
+      .pill-txt { font-size: 12px; font-weight: 700; fill: #FFFFFF; }
+      .card-h { font-size: 17px; font-weight: 700; fill: #FFFFFF; }
+      .card-s { font-size: 13px; fill: #E2E8F0; }
+      .li { font-size: 14px; fill: #1E293B; }
+      .li-b { font-size: 14px; font-weight: 700; fill: #0F172A; }
+      .foot-pill { font-size: 12px; font-weight: 600; }
+      .arr-top { font-size: 12.5px; font-weight: 700; fill: #FFFFFF; }
+      .arr-bot { font-size: 12px; font-weight: 600; fill: #334155; }
+      .panel-h { font-size: 13.5px; font-weight: 700; letter-spacing: 0.05em; }
+      .panel-note { font-size: 13px; fill: #475569; }
+      .chip-h { font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .chip-s { font-size: 12px; fill: #334155; }
+      .tok { font-size: 12.5px; font-weight: 600; }
+    </style>
+
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <linearGradient id="hero-hdr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+    <linearGradient id="fe-hdr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="ui-hdr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+    <linearGradient id="rt-hdr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#991B1B"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+
+    <filter id="card-shadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <filter id="hero-shadow" x="-10%" y="-10%" width="120%" height="124%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#047857" flood-opacity="0.18"/>
+    </filter>
+
+    <marker id="m-indigo" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0,1 L12,6 L0,11 Z" fill="#4338CA"/>
+    </marker>
+    <marker id="m-emerald" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0,1 L12,6 L0,11 Z" fill="#047857"/>
+    </marker>
+    <marker id="m-emerald-start" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M12,1 L0,6 L12,11 Z" fill="#047857"/>
+    </marker>
+    <marker id="m-red" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0,1 L12,6 L0,11 Z" fill="#B91C1C"/>
+    </marker>
+    <marker id="m-slate" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,1 L12,6 L0,11 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1680" height="940" rx="18" fill="url(#bg-grad)"/>
+  <rect x="1" y="1" width="1678" height="938" rx="17" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="840" y="54" text-anchor="middle" class="sans h1">ag-ui-geap: Bridge CopilotKit to Gemini Platform Agent Runtime</text>
+  <text x="840" y="86" text-anchor="middle" class="sans sub">Keep your standard ADK agent untouched on managed Agent Runtime while streaming native AG-UI SSE to your frontend</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 1: END-USER BROWSER (x=40..360, y=126..592)                      -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="126" width="320" height="466" rx="18" fill="#EEF2FF" stroke="#818CF8" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="62" y="158" class="sans zone-lbl" fill="#312E81">END-USER ENDPOINT</text>
+  <rect x="266" y="139" width="76" height="24" rx="12" fill="#4338CA"/>
+  <text x="304" y="155" text-anchor="middle" class="sans pill-txt">Browser</text>
+
+  <!-- Card 1: CopilotKit v2 UI -->
+  <g filter="url(#card-shadow)">
+    <rect x="62" y="186" width="276" height="380" rx="14" fill="#FFFFFF" stroke="#4338CA" stroke-width="2"/>
+    <path d="M62,200 a14,14 0 0 1 14,-14 h248 a14,14 0 0 1 14,14 v64 h-276 z" fill="url(#ui-hdr)"/>
+  </g>
+  <text x="82" y="219" class="sans card-h">CopilotKit / AG-UI</text>
+  <text x="82" y="244" class="sans card-s">Next.js + React Client</text>
+  <g transform="translate(292,204)" fill="none" stroke="#FFFFFF" stroke-width="1.8">
+    <rect x="0" y="0" width="28" height="22" rx="4"/>
+    <line x1="0" y1="7" x2="28" y2="7"/>
+    <circle cx="5" cy="3.5" r="1" fill="#FFFFFF"/>
+    <circle cx="9.5" cy="3.5" r="1" fill="#FFFFFF"/>
+  </g>
+
+  <g class="sans li">
+    <circle cx="84" cy="296" r="4" fill="#4338CA"/><text x="98" y="301">Streaming chat &amp; reasoning</text>
+    <circle cx="84" cy="340" r="4" fill="#4338CA"/><text x="98" y="345">Live tool &amp; progress cards</text>
+    <circle cx="84" cy="384" r="4" fill="#4338CA"/><text x="98" y="389">OAuth2 consent prompts</text>
+    <circle cx="84" cy="428" r="4" fill="#4338CA"/><text x="98" y="433">Shared reactive UI state</text>
+    <circle cx="84" cy="472" r="4" fill="#4338CA"/><text x="98" y="477">Visible RUN_ERROR banners</text>
+  </g>
+  <rect x="78" y="514" width="244" height="32" rx="8" fill="#EEF2FF"/>
+  <text x="200" y="534" text-anchor="middle" class="sans foot-pill" fill="#3730A3">Zero GCP credentials in browser</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 2: GOOGLE CLOUD RUN (x=475..1205, y=126..592)                    -->
+  <!-- ===================================================================== -->
+  <rect x="475" y="126" width="730" height="466" rx="18" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="499" y="158" class="sans zone-lbl" fill="#1E3A8A">GOOGLE CLOUD RUN</text>
+  <rect x="1025" y="139" width="158" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="1104" y="155" text-anchor="middle" class="sans pill-txt">2 Serverless Services</text>
+
+  <!-- Card 2A: Frontend Service -->
+  <g filter="url(#card-shadow)">
+    <rect x="499" y="186" width="276" height="380" rx="14" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+    <path d="M499,200 a14,14 0 0 1 14,-14 h248 a14,14 0 0 1 14,14 v64 h-276 z" fill="url(#fe-hdr)"/>
+  </g>
+  <text x="519" y="219" class="sans card-h">Frontend Service</text>
+  <text x="519" y="244" class="sans card-s">Org-Only Native IAP</text>
+  <g transform="translate(730,205)">
+    <polygon points="0,0 14,10 0,20 4,10" fill="#FFFFFF"/>
+    <polygon points="11,0 25,10 11,20 15,10" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+  </g>
+
+  <g class="sans li">
+    <circle cx="521" cy="296" r="4" fill="#2563EB"/><text x="535" y="301">POST /api/copilotkit</text>
+    <circle cx="521" cy="340" r="4" fill="#2563EB"/><text x="535" y="345">CopilotRuntime + HttpAgent</text>
+    <circle cx="521" cy="384" r="4" fill="#2563EB"/><text x="535" y="389">Verifies IAP user identity</text>
+    <circle cx="521" cy="428" r="4" fill="#2563EB"/><text x="535" y="433">Mints Cloud Run OIDC token</text>
+    <circle cx="521" cy="472" r="4" fill="#2563EB"/><text x="535" y="477">Strips X-Serverless-Auth</text>
+  </g>
+  <rect x="515" y="514" width="244" height="32" rx="8" fill="#DBEAFE"/>
+  <text x="637" y="534" text-anchor="middle" class="sans foot-pill" fill="#1E40AF">User-facing IAP boundary</text>
+
+  <!-- Card 2B: HERO CARD — ag-ui-geap Middleware -->
+  <g filter="url(#hero-shadow)">
+    <rect x="885" y="186" width="296" height="388" rx="15" fill="#FFFFFF" stroke="#047857" stroke-width="3"/>
+    <path d="M885,201 a15,15 0 0 1 15,-15 h266 a15,15 0 0 1 15,15 v65 h-296 z" fill="url(#hero-hdr)"/>
+  </g>
+  <!-- Hero ribbon pill straddling top border -->
+  <rect x="923" y="173" width="220" height="24" rx="12" fill="#064E3B" stroke="#A7F3D0" stroke-width="1.5"/>
+  <text x="1033" y="189" text-anchor="middle" class="sans pill-txt">THIS REPO · PyPI Package</text>
+
+  <text x="905" y="224" class="sans card-h">ag-ui-geap</text>
+  <text x="905" y="248" class="sans card-s">IAM-Only FastAPI · POST /agent</text>
+  <g transform="translate(1136,210)">
+    <polygon points="0,0 14,10 0,20 4,10" fill="#FFFFFF"/>
+    <polygon points="11,0 25,10 11,20 15,10" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+  </g>
+
+  <g class="sans li">
+    <circle cx="907" cy="296" r="4" fill="#047857"/><text x="921" y="301"><tspan class="li-b">ag-ui-protocol</tspan> SSE endpoint</text>
+    <circle cx="907" cy="340" r="4" fill="#047857"/><text x="921" y="345">ADK chunk deduplication</text>
+    <circle cx="907" cy="384" r="4" fill="#047857"/><text x="921" y="389">Verified user ID &amp; OBO OAuth2</text>
+    <circle cx="907" cy="428" r="4" fill="#047857"/><text x="921" y="433">ADC OAuth2 token refresh</text>
+    <circle cx="907" cy="472" r="4" fill="#047857"/><text x="921" y="477">Pluggable SessionStore</text>
+  </g>
+  <rect x="901" y="516" width="264" height="36" rx="8" fill="#D1FAE5"/>
+  <text x="1033" y="539" text-anchor="middle" class="sans foot-pill" fill="#065F46">Protocol + Auth Translation Bridge</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 3: GEMINI PLATFORM AGENT RUNTIME (x=1320..1640, y=126..592)      -->
+  <!-- ===================================================================== -->
+  <rect x="1320" y="126" width="320" height="466" rx="18" fill="#FEF2F2" stroke="#F87171" stroke-width="2"/>
+  <text x="1342" y="158" class="sans zone-lbl" fill="#7F1D1D">AGENT RUNTIME</text>
+  <rect x="1484" y="139" width="136" height="24" rx="12" fill="#B91C1C"/>
+  <text x="1552" y="155" text-anchor="middle" class="sans pill-txt">Gemini Platform</text>
+
+  <!-- Card 3: Managed ADK Agent -->
+  <g filter="url(#card-shadow)">
+    <rect x="1342" y="186" width="276" height="380" rx="14" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+    <path d="M1342,200 a14,14 0 0 1 14,-14 h248 a14,14 0 0 1 14,14 v64 h-276 z" fill="url(#rt-hdr)"/>
+  </g>
+  <text x="1362" y="219" class="sans card-h">Managed ADK Agent</text>
+  <text x="1362" y="244" class="sans card-s">Untouched AdkApp</text>
+  <g transform="translate(1572,204)" fill="none" stroke="#FFFFFF" stroke-width="1.8">
+    <rect x="0" y="0" width="26" height="22" rx="5"/>
+    <circle cx="8.5" cy="9.5" r="2" fill="#FFFFFF"/>
+    <circle cx="17.5" cy="9.5" r="2" fill="#FFFFFF"/>
+    <line x1="8" y1="16.5" x2="18" y2="16.5"/>
+  </g>
+
+  <g class="sans li">
+    <circle cx="1364" cy="296" r="4" fill="#B91C1C"/><text x="1378" y="301">:query (create session)</text>
+    <circle cx="1364" cy="340" r="4" fill="#B91C1C"/><text x="1378" y="345">:streamQuery?alt=sse</text>
+    <circle cx="1364" cy="384" r="4" fill="#B91C1C"/><text x="1378" y="389">Managed chat history &amp; state</text>
+    <circle cx="1364" cy="428" r="4" fill="#B91C1C"/><text x="1378" y="433">Managed scaling &amp; IAM</text>
+    <circle cx="1364" cy="472" r="4" fill="#B91C1C"/><text x="1378" y="477">Gemini models &amp; ADK tools</text>
+  </g>
+  <rect x="1358" y="514" width="244" height="32" rx="8" fill="#FEE2E2"/>
+  <text x="1480" y="534" text-anchor="middle" class="sans foot-pill" fill="#991B1B">No self-hosting or ASGI wrapper</text>
+
+  <!-- ===================================================================== -->
+  <!-- HORIZONTAL PROTOCOL ARROWS (Wide, clean pill-labeled channels)        -->
+  <!-- ===================================================================== -->
+  <!-- Browser -> Frontend (x=338..499, gap=161px, midpoint=418) -->
+  <line x1="342" y1="376" x2="493" y2="376" stroke="#4338CA" stroke-width="3.2" marker-end="url(#m-indigo)"/>
+  <rect x="382" y="340" width="72" height="24" rx="12" fill="#4338CA"/>
+  <text x="418" y="356" text-anchor="middle" class="sans arr-top">HTTPS</text>
+  <text x="418" y="399" text-anchor="middle" class="sans arr-bot">CopilotKit</text>
+  <text x="418" y="416" text-anchor="middle" class="sans arr-bot">Org IAP</text>
+
+  <!-- Frontend -> Middleware (x=775..885, gap=110px, midpoint=830) -->
+  <line x1="779" y1="376" x2="879" y2="376" stroke="#047857" stroke-width="3.2" marker-end="url(#m-emerald)"/>
+  <rect x="798" y="340" width="64" height="24" rx="12" fill="#047857"/>
+  <text x="830" y="356" text-anchor="middle" class="sans arr-top">OIDC</text>
+  <text x="830" y="399" text-anchor="middle" class="sans arr-bot">AG-UI</text>
+  <text x="830" y="416" text-anchor="middle" class="sans arr-bot">SSE</text>
+
+  <!-- Middleware -> Agent Runtime (x=1181..1342, gap=161px, midpoint=1261) -->
+  <line x1="1185" y1="376" x2="1336" y2="376" stroke="#B91C1C" stroke-width="3.2" marker-end="url(#m-red)"/>
+  <rect x="1220" y="340" width="82" height="24" rx="12" fill="#B91C1C"/>
+  <text x="1261" y="356" text-anchor="middle" class="sans arr-top">OAuth2</text>
+  <text x="1261" y="399" text-anchor="middle" class="sans arr-bot">ADC Bearer</text>
+  <text x="1261" y="416" text-anchor="middle" class="sans arr-bot">:streamQuery</text>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM LEFT: PROTOCOL TRANSLATION (x=40..845, y=656..900)             -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="656" width="805" height="244" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="64" y="690" class="sans panel-h" fill="#0F172A">HOW ag-ui-geap TRANSLATES EVENTS</text>
+  <text x="64" y="714" class="sans panel-note">Normalizes ADK SSE chunks, deduplicates repeated final frames, and strips secrets / temp: keys</text>
+
+  <!-- Row 1: ADK input -->
+  <rect x="64" y="736" width="142" height="32" rx="8" fill="#FEE2E2" stroke="#F87171" stroke-width="1.5"/>
+  <text x="135" y="756" text-anchor="middle" class="mono tok" fill="#991B1B">ADK Runtime</text>
+
+  <rect x="224" y="736" width="96" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="272" y="756" text-anchor="middle" class="mono tok" fill="#334155">thought</text>
+
+  <rect x="330" y="736" width="144" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="402" y="756" text-anchor="middle" class="mono tok" fill="#334155">function_call</text>
+
+  <rect x="484" y="736" width="166" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="567" y="756" text-anchor="middle" class="mono tok" fill="#334155">function_response</text>
+
+  <rect x="660" y="736" width="160" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="740" y="756" text-anchor="middle" class="mono tok" fill="#334155">state_delta · text</text>
+
+  <!-- Vertical transform arrow -->
+  <line x1="135" y1="774" x2="135" y2="826" stroke="#475569" stroke-width="2.2" marker-end="url(#m-slate)"/>
+  <text x="224" y="806" class="sans panel-note" fill="#047857" font-weight="600">Stateful SSE translation &amp; deduplication (translator.py)</text>
+
+  <!-- Row 2: AG-UI output -->
+  <rect x="64" y="836" width="142" height="32" rx="8" fill="#D1FAE5" stroke="#34D399" stroke-width="1.5"/>
+  <text x="135" y="856" text-anchor="middle" class="mono tok" fill="#065F46">AG-UI SSE</text>
+
+  <rect x="224" y="836" width="96" height="32" rx="8" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.2"/>
+  <text x="272" y="856" text-anchor="middle" class="mono tok" fill="#166534">RUN_*</text>
+
+  <rect x="330" y="836" width="136" height="32" rx="8" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.2"/>
+  <text x="398" y="856" text-anchor="middle" class="mono tok" fill="#166534">REASONING_*</text>
+
+  <rect x="476" y="836" width="138" height="32" rx="8" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.2"/>
+  <text x="545" y="856" text-anchor="middle" class="mono tok" fill="#166534">TOOL_CALL_*</text>
+
+  <rect x="624" y="836" width="196" height="32" rx="8" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.2"/>
+  <text x="722" y="856" text-anchor="middle" class="mono tok" fill="#166534">STATE_DELTA · TEXT_*</text>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM RIGHT: EXTERNAL SESSION MAPPING STORE (OUTSIDE CLOUD RUN!)     -->
+  <!-- (x=885..1640, y=656..900)                                             -->
+  <!-- ===================================================================== -->
+  <rect x="885" y="656" width="755" height="244" rx="18" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="909" y="690" class="sans panel-h" fill="#14532D">SESSION MAPPING STORE</text>
+  <rect x="1324" y="670" width="294" height="24" rx="12" fill="#15803D"/>
+  <text x="1471" y="686" text-anchor="middle" class="sans pill-txt">External to Cloud Run · Multi-Replica</text>
+  <text x="909" y="716" class="sans panel-note">Stores only (user_id, thread_id) → session_id; Agent Runtime stores full conversation history</text>
+
+  <!-- Bidirectional connector from ag-ui-geap (x=1033, y=574) straight down to Store (y=654) -->
+  <line x1="1033" y1="578" x2="1033" y2="650" stroke="#047857" stroke-width="3" marker-start="url(#m-emerald-start)" marker-end="url(#m-emerald)"/>
+  <rect x="1048" y="608" width="176" height="24" rx="12" fill="#ECFDF5" stroke="#34D399" stroke-width="1.2"/>
+  <text x="1136" y="624" text-anchor="middle" class="sans arr-bot" fill="#065F46">get / set session_id</text>
+
+  <!-- 4 evenly spaced backend cards (width=166, gap=14, start=909 -> 909 + 4*166 + 3*14 = 1615) -->
+  <g>
+    <rect x="909" y="742" width="166" height="132" rx="12" fill="#DCFCE7" stroke="#15803D" stroke-width="2.2"/>
+    <rect x="933" y="756" width="118" height="20" rx="10" fill="#15803D"/>
+    <text x="992" y="770" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#FFFFFF">RECOMMENDED</text>
+    <text x="992" y="806" text-anchor="middle" class="sans chip-h">Firestore</text>
+    <text x="992" y="832" text-anchor="middle" class="sans chip-s">Serverless · Point reads</text>
+    <text x="992" y="852" text-anchor="middle" class="sans chip-s">Native TTL · No VPC</text>
+
+    <rect x="1089" y="742" width="166" height="132" rx="12" fill="#E0F2FE" stroke="#0369A1" stroke-width="1.8"/>
+    <text x="1172" y="794" text-anchor="middle" class="sans chip-h">GCS JSON</text>
+    <text x="1172" y="822" text-anchor="middle" class="sans chip-s">1 JSON file / thread</text>
+    <text x="1172" y="844" text-anchor="middle" class="sans chip-s">Filename = key</text>
+
+    <rect x="1269" y="742" width="166" height="132" rx="12" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+    <text x="1352" y="794" text-anchor="middle" class="sans chip-h">Redis</text>
+    <text x="1352" y="822" text-anchor="middle" class="sans chip-s">Cloud Memorystore</text>
+    <text x="1352" y="844" text-anchor="middle" class="sans chip-s">In-VPC · EX TTL</text>
+
+    <rect x="1449" y="742" width="166" height="132" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1.8"/>
+    <text x="1532" y="794" text-anchor="middle" class="sans chip-h">Stateless</text>
+    <text x="1532" y="822" text-anchor="middle" class="sans chip-s">Signed STATE_DELTA</text>
+    <text x="1532" y="844" text-anchor="middle" class="sans chip-s">(+ Memory local dev)</text>
+  </g>
+</svg>

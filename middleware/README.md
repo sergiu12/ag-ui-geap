@@ -1,0 +1,87 @@
+# ag-ui-geap
+
+AG-UI protocol middleware that connects Google ADK agents deployed to managed Agent Runtime on Google Cloud Gemini Platform* to CopilotKit and other AG-UI frontends.
+
+> **Disclaimer:** This code is provided "as-is" as a demonstration only. It is not a Google product or service, and Google offers no support, warranties, or liability for it. Whoever chooses to use it accepts all responsibility for its implementation, use, and maintenance. The views expressed here are solely the author's own.
+
+## Why
+
+Agent Runtime serves your ADK agent behind its own `:query` and `:streamQuery` endpoints and its own event format. The `ag-ui-adk` adapter runs an ADK agent object in-process, so it cannot call an agent that is already deployed to Agent Runtime, and pointing a browser straight at Agent Runtime would mean exposing Google Cloud credentials. `ag-ui-geap` runs as a small FastAPI service (for example on Cloud Run) that speaks AG-UI to your frontend and calls Agent Runtime with Application Default Credentials, leaving your agent untouched.
+
+## Features
+
+- Translates Agent Runtime SSE frames into AG-UI `RUN_*`, `REASONING_*`, `TEXT_MESSAGE_*`, `TOOL_CALL_*`, `STEP_*`, and `STATE_DELTA` events, with deduplication of partial and aggregated ADK frames.
+- Pluggable session mapping: Firestore, Cloud Storage, Redis, stateless (signed AG-UI state), or in-memory.
+- Verified end-user identity propagation, ADK OAuth2 credential requests with secret redaction, and ephemeral `temp:` access-token pass-through.
+- Mock mode for local development with no cloud dependencies.
+
+## Install
+
+```bash
+pip install ag-ui-geap                 # core
+pip install "ag-ui-geap[firestore]"    # extras: firestore, gcs, redis, all-stores
+```
+
+Requires Python 3.11+.
+
+## Quickstart
+
+Run locally against the built-in mock runtime:
+
+```bash
+AG_UI_GEAP_MODE=mock uvicorn ag_ui_geap.app:create_app --factory --port 8080
+```
+
+Run against a deployed agent:
+
+```bash
+AG_UI_GEAP_RESOURCE_NAME="projects/<project-number>/locations/us-central1/reasoningEngines/<id>" \
+AG_UI_GEAP_SESSION_STORE=firestore \
+  uvicorn ag_ui_geap.app:create_app --factory --port 8080
+```
+
+The service exposes `POST /agent` (AG-UI `RunAgentInput` in, AG-UI SSE out) and `GET /healthz`. Point a CopilotKit `HttpAgent` at `/agent`.
+
+Or embed it in your own code:
+
+```python
+from ag_ui_geap import FirestoreSessionStore, Settings, create_app
+
+app = create_app(
+    settings=Settings(
+        mode="geap",
+        resource_name="projects/123/locations/us-central1/reasoningEngines/456",
+        session_store="firestore",
+    ),
+    session_store=FirestoreSessionStore(collection="ag_ui_geap_sessions"),
+)
+```
+
+## Configuration
+
+Settings are read from environment variables prefixed with `AG_UI_GEAP_` (loading a `.env` file is opt-in via `Settings(_env_file=".env")`).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AG_UI_GEAP_MODE` | `geap` | `geap` to call Agent Runtime, `mock` for local development |
+| `AG_UI_GEAP_RESOURCE_NAME` | | Full `ReasoningEngine` resource name |
+| `AG_UI_GEAP_CORS_ALLOW_ORIGINS` | `[]` | Explicit CORS origins (disabled by default) |
+| `AG_UI_GEAP_SESSION_STORE` | `memory` | `memory`, `firestore`, `gcs`, `redis`, or `stateless` |
+| `AG_UI_GEAP_SESSION_FIRESTORE_DATABASE` | `(default)` | Firestore database |
+| `AG_UI_GEAP_SESSION_GCS_BUCKET` | | Bucket for the `gcs` store |
+| `AG_UI_GEAP_SESSION_REDIS_URL` | | Redis URL for the `redis` store |
+| `AG_UI_GEAP_SESSION_STATELESS_SECRET` | | HMAC secret for the `stateless` store |
+| `AG_UI_GEAP_TRUST_FORWARDED_USER_ID` | `false` | Ignore client-supplied `forwardedProps.user_id` unless explicitly enabled |
+| `AG_UI_GEAP_REQUIRE_USER_ID_HEADER` | `false` | Return HTTP 401 when the verified user header is missing |
+
+See `ag_ui_geap.config.Settings` for the full list.
+
+## More
+
+The [GitHub repository](https://github.com/sergiu12/ag-ui-geap) has a full reference app (a CopilotKit v2 frontend and an ADK agent), a Cloud Run deployment script with IAP and service-to-service IAM, and end-to-end tests.
+
+\*Gemini Platform was formerly known as Gemini Enterprise Agent Platform (GEAP) and Vertex AI.
+
+## License
+
+Apache-2.0
