@@ -1,4 +1,4 @@
-# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.4.2)
+# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.5.0)
 
 > [!CAUTION]
 > **Disclaimer**
@@ -11,10 +11,11 @@ A lightweight **AG-UI protocol middleware** that connects standard **Google ADK 
 
 **What is Agent Runtime?** [Agent Runtime](https://docs.cloud.google.com/gemini/platform/build/runtime) (formerly Vertex AI Agent Engine) is the fully managed, opinionated runtime on Gemini Platform for deploying, operating, and scaling agents built with ADK, LangChain, LangGraph, or other frameworks. It takes care of serving infrastructure, scaling, IAM, and VPC Service Controls, and exposes each deployed agent as a `ReasoningEngine` resource with `:query` and `:streamQuery` endpoints.
 
-**Version:** `0.4.2`
+**Version:** `0.5.0`
 
 ## Highlights
 
+- **Built-in CLI (`ag-ui-geap serve` & `ag-ui-geap deploy`)**: Run locally or deploy straight to Cloud Run without creating a `Dockerfile` or wrapper package in downstream repositories (`uvx ag-ui-geap deploy --project ... --resource-name ...`).
 - **Native AG-UI SSE Translation**: Translates Gemini Platform Agent Runtime (`:query` & `:streamQuery?alt=sse`) events into AG-UI `RUN_*`, `REASONING_*`, `TOOL_CALL_*`, `TEXT_MESSAGE_*`, and `STATE_DELTA` events with deduplication of ADK partial function calls and aggregated final chunks.
 - **Pluggable Session Mapping Persistence**: Supports **Firestore** (recommended for Cloud Run), **Google Cloud Storage JSON files** (filename-as-key), **Redis / Cloud Memorystore**, **Stateless AG-UI `STATE_DELTA`** (with optional HMAC-SHA256 signing), and **In-Memory** (local dev).
 - **End-User Identity & On-Behalf-Of (OBO) Auth**: Propagates verified IAP end-user identity (`X-Ag-Ui-User-Id`) with spoof protection (`AG_UI_GEAP_TRUST_FORWARDED_USER_ID=false`), translates ADK `adk_request_credential` 3LO OAuth2 consent requests with secret redaction and UI consent cards, and supports ephemeral `temp:` OAuth2 token pass-through (`X-Ag-Ui-User-Access-Token`).

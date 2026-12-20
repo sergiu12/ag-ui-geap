@@ -5,6 +5,13 @@ All notable changes to `ag-ui-geap` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-20
+
+### Added
+- **`ag-ui-geap` CLI** (`ag_ui_geap.cli:main`):
+  - `ag-ui-geap serve`: Run the AG-UI middleware locally with `uvicorn` (`--host`, `--port`, `--mode`, `--resource-name`, `--session-store`, `--reload`).
+  - `ag-ui-geap deploy`: Deploy `ag-ui-geap` directly to Google Cloud Run without creating a `Dockerfile` or wrapper directory in the consuming repository (generates a temporary Cloud Run build context, configures `AG_UI_GEAP_*` env vars, defaults to `--no-allow-unauthenticated`, optionally grants `roles/run.invoker` via `--invoker-sa`, and supports `--dry-run`).
+
 ## [0.4.2] - 2026-12-14
 
 ### Fixed

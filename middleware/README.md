@@ -29,16 +29,31 @@ Requires Python 3.11+.
 Run locally against the built-in mock runtime:
 
 ```bash
-AG_UI_GEAP_MODE=mock uvicorn ag_ui_geap.app:create_app --factory --port 8080
+ag-ui-geap serve --mode mock --port 8080
 ```
 
-Run against a deployed agent:
+Run locally against a deployed agent:
 
 ```bash
-AG_UI_GEAP_RESOURCE_NAME="projects/<project-number>/locations/us-central1/reasoningEngines/<id>" \
-AG_UI_GEAP_SESSION_STORE=firestore \
-  uvicorn ag_ui_geap.app:create_app --factory --port 8080
+ag-ui-geap serve \
+  --mode geap \
+  --resource-name "projects/<project-number>/locations/us-central1/reasoningEngines/<id>" \
+  --session-store firestore \
+  --port 8080
 ```
+
+Deploy directly to Cloud Run without writing a `Dockerfile`:
+
+```bash
+ag-ui-geap deploy \
+  --project your-gcp-project \
+  --region us-central1 \
+  --service ag-ui-geap-middleware \
+  --resource-name "projects/<project-number>/locations/us-central1/reasoningEngines/<id>" \
+  --session-store firestore
+```
+
+Pass `--dry-run` to preview the generated `Dockerfile` and `gcloud` command without deploying.
 
 The service exposes `POST /agent` (AG-UI `RunAgentInput` in, AG-UI SSE out) and `GET /healthz`. Point a CopilotKit `HttpAgent` at `/agent`.
 
