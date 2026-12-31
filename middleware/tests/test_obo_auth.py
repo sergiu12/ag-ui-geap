@@ -114,19 +114,19 @@ async def test_case2_pattern_b_temp_oauth_token_passthrough_and_outbound_strippi
             json=payload,
             headers={
                 "X-Ag-Ui-User-Id": "alice@example.com",
-                "X-Ag-Ui-User-Access-Token": "Bearer ya29.secret-user-token",
+                "X-Ag-Ui-User-Access-Token": "Bearer fake-oauth-user-token",
             },
         )
     assert resp.status_code == 200
-    assert runtime.received_state_deltas == [{"temp:user_access_token": "ya29.secret-user-token"}]
-    assert "ya29.secret-user-token" not in resp.text
+    assert runtime.received_state_deltas == [{"temp:user_access_token": "fake-oauth-user-token"}]
+    assert "fake-oauth-user-token" not in resp.text
 
     # Also verify translator strips any temp:* keys from outbound ADK state_delta.
     async def _adk_stream() -> Any:
         yield {
             "actions": {
                 "state_delta": {
-                    "temp:user_access_token": "ya29.should-not-leak",
+                    "temp:user_access_token": "fake-oauth-should-not-leak",
                     "public_key": "ok",
                 }
             }
@@ -166,7 +166,7 @@ async def test_case2_pattern_b_geap_runtime_client_sends_state_delta_in_run_conf
             session_id="sess-1",
             message="Check Drive",
             model="gemini-3.8-flash",
-            state_delta={"temp:user_access_token": "ya29.test"},
+            state_delta={"temp:user_access_token": "fake-oauth-test-token"},
         )
     ]
     await http_client.aclose()
@@ -175,7 +175,7 @@ async def test_case2_pattern_b_geap_runtime_client_sends_state_delta_in_run_conf
     assert captured[0]["input"]["user_id"] == "alice@example.com"
     assert captured[0]["input"]["run_config"]["custom_metadata"] == {
         "model": "gemini-3.8-flash",
-        "state_delta": {"temp:user_access_token": "ya29.test"},
+        "state_delta": {"temp:user_access_token": "fake-oauth-test-token"},
     }
 
 
@@ -210,6 +210,8 @@ async def test_case2_pattern_a_adk_request_credential_redacts_secret_and_resumes
         if e["type"] == "STATE_DELTA" and e["delta"][0]["path"] == "/_auth_request"
     ]
     assert len(auth_deltas) == 1
+    # "add" creates the key on first use; "replace" on a missing key fails client-side.
+    assert auth_deltas[0]["delta"][0]["op"] == "add"
     auth_req = auth_deltas[0]["delta"][0]["value"]
     assert auth_req["provider"] == "Google Drive"
     assert auth_req["authorization_uri"] == "https://accounts.google.com/o/oauth2/v2/auth"
@@ -250,6 +252,7 @@ async def test_case2_pattern_a_adk_request_credential_redacts_secret_and_resumes
         if e["type"] == "STATE_DELTA" and e["delta"][0]["path"] == "/_auth_request"
     ]
     assert len(clear_deltas) == 1
+    assert clear_deltas[0]["delta"][0]["op"] == "add"
     assert clear_deltas[0]["delta"][0]["value"] is None
     text_chunks = [e["delta"] for e in events2 if e["type"] == "TEXT_MESSAGE_CONTENT"]
     assert "Authorization completed for alice@example.com" in "".join(text_chunks)

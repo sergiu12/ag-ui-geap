@@ -1,4 +1,4 @@
-# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.5.0)
+# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.5.1)
 
 > [!CAUTION]
 > **Disclaimer**
@@ -11,7 +11,7 @@ A lightweight **AG-UI protocol middleware** that connects standard **Google ADK 
 
 **What is Agent Runtime?** [Agent Runtime](https://docs.cloud.google.com/gemini/platform/build/runtime) (formerly Vertex AI Agent Engine) is the fully managed, opinionated runtime on Gemini Platform for deploying, operating, and scaling agents built with ADK, LangChain, LangGraph, or other frameworks. It takes care of serving infrastructure, scaling, IAM, and VPC Service Controls, and exposes each deployed agent as a `ReasoningEngine` resource with `:query` and `:streamQuery` endpoints.
 
-**Version:** `0.5.0`
+**Version:** `0.5.1`
 
 ## Highlights
 
@@ -178,11 +178,11 @@ export AG_UI_GEAP_SESSION_TTL_SECONDS=604800
 ```
 
 #### 4. Stateless (`stateless` — AG-UI `STATE_DELTA` Round-Trip)
-Stores nothing on the server. On turn 1, the middleware emits an AG-UI `STATE_DELTA` setting `/_geap_session`; CopilotKit merges it into client state and sends it back in `RunAgentInput.state` on turn 2+. Set `AG_UI_GEAP_STATELESS_SECRET` to HMAC-SHA256 sign tokens bound to `(user_id, thread_id)` so clients cannot forge or replay another user's session:
+Stores nothing on the server. On turn 1, the middleware emits an AG-UI `STATE_DELTA` setting `/_geap_session`; CopilotKit merges it into client state and sends it back in `RunAgentInput.state` on turn 2+. Set `AG_UI_GEAP_SESSION_STATELESS_SECRET` to HMAC-SHA256 sign tokens bound to `(user_id, thread_id)` so clients cannot forge or replay another user's session:
 
 ```bash
 export AG_UI_GEAP_SESSION_STORE=stateless
-export AG_UI_GEAP_STATELESS_STATE_KEY=_geap_session               # optional (default: _geap_session)
+export AG_UI_GEAP_SESSION_STATELESS_STATE_KEY=_geap_session       # optional (default: _geap_session)
 export AG_UI_GEAP_SESSION_STATELESS_SECRET=replace-with-random-secret
 ```
 

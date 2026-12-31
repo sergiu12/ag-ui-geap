@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-ARG EXTRAS="firestore,gcs"
+ARG EXTRAS="all-stores"
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src

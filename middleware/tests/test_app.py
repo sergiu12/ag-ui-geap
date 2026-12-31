@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from ag_ui_geap import __version__
 from ag_ui_geap.app import create_app
 from ag_ui_geap.config import Settings
 from ag_ui_geap.runtime_client import MockRuntimeClient
@@ -32,6 +33,7 @@ def _parse_sse_events(raw_body: str) -> list[dict[str, Any]]:
 
 async def test_healthz() -> None:
     app = create_app(settings=Settings(mode="mock"))
+    assert app.version == __version__
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         resp = await client.get("/healthz")
@@ -240,6 +242,9 @@ async def test_stateless_mode_emits_signed_state_delta_and_reuses_session_across
     assert events1[0]["type"] == "RUN_STARTED"
     assert events1[1]["type"] == "STATE_DELTA"
     assert events1[1]["delta"][0]["path"] == "/_geap_session"
+    # "add" (not "replace"): the key is absent from client state on the first turn, and
+    # @ag-ui/client validates patches, so a "replace" there would drop the whole delta.
+    assert events1[1]["delta"][0]["op"] == "add"
     assert events1[-1]["type"] == "RUN_FINISHED"
     token = events1[1]["delta"][0]["value"]
     assert "." in token

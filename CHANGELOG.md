@@ -5,6 +5,18 @@ All notable changes to `ag-ui-geap` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-31
+
+### Fixed
+- **State deltas now use JSON Patch `add` instead of `replace`** for `/_auth_request` (set and clear around `adk_request_credential`) and for the stateless session token key (`/_geap_session`). Under RFC 6902, `@ag-ui/client` rejects `replace` when the key does not exist yet in client state, dropping the entire delta on first use; `add` creates or overwrites cleanly.
+- **Dependency floor:** Raised `ag-ui-protocol>=1.0.0,<2.0.0` (was `>=0.1.8`) to match the 1.x `REASONING_*` and `STATE_DELTA` APIs used by the middleware.
+- **FastAPI app version:** Wired `FastAPI(version=__version__)` via `ag_ui_geap._version` instead of the stale hardcoded `"0.4.2"` and updated the app description to Google Cloud Gemini Platform.
+- **Docker Redis support:** Changed `middleware/Dockerfile` default `ARG EXTRAS` from `"firestore,gcs"` to `"all-stores"` so selecting `SESSION_STORE=redis` includes the `redis` extra out of the box.
+- **Stateless session docs:** Fixed `AG_UI_GEAP_SESSION_STATELESS_SECRET` and `AG_UI_GEAP_SESSION_STATELESS_STATE_KEY` variable names in `README.md`.
+
+### Security
+- Bumped `hono` (`4.13.23` → `4.13.28`) and `minimatch` (`11.0.13` → `11.0.31`) in `frontend/package-lock.json` to resolve Dependabot advisories.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added

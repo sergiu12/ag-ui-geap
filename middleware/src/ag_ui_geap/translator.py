@@ -341,7 +341,7 @@ async def translate_adk_stream(
                     if call_name == "adk_request_credential":
                         auth_delta: list[Any] = [
                             {
-                                "op": "replace",
+                                "op": "add",
                                 "path": "/_auth_request",
                                 "value": _extract_auth_request(call_id, call_args),
                             }
@@ -384,7 +384,7 @@ async def translate_adk_stream(
                     if resp_name == "adk_request_credential":
                         clear_auth_delta: list[Any] = [
                             {
-                                "op": "replace",
+                                "op": "add",
                                 "path": "/_auth_request",
                                 "value": None,
                             }

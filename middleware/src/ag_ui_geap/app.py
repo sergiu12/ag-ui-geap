@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
+from ag_ui_geap._version import __version__
 from ag_ui_geap.config import Settings
 from ag_ui_geap.runtime_client import (
     AgentRuntimeClient,
@@ -236,9 +237,10 @@ def create_app(
 
     app = FastAPI(
         title="AG-UI GEAP Middleware",
-        version="0.4.2",
+        version=__version__,
         description=(
-            "Translates AG-UI protocol requests to Gemini Enterprise Agent Platform AdkApp."
+            "Translates AG-UI protocol requests to Google Cloud Gemini Platform "
+            "Agent Runtime AdkApp."
         ),
     )
 
@@ -284,7 +286,7 @@ def create_app(
                         escaped_key = _escape_json_pointer(sessions.codec.state_key)
                         delta_ops: list[Any] = [
                             {
-                                "op": "replace",
+                                "op": "add",
                                 "path": f"/{escaped_key}",
                                 "value": encoded_token,
                             }
