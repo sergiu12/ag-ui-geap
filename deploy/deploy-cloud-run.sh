@@ -49,6 +49,7 @@ fi
 REGION="${REGION:-us-central1}"
 MIDDLEWARE_SERVICE="${MIDDLEWARE_SERVICE:-ag-ui-geap-middleware}"
 FRONTEND_SERVICE="${FRONTEND_SERVICE:-ag-ui-geap-frontend}"
+BUILD_SERVICE_ACCOUNT="${BUILD_SERVICE_ACCOUNT:-}"
 SESSION_STORE="${SESSION_STORE:-firestore}"
 SESSION_FIRESTORE_DATABASE="${SESSION_FIRESTORE_DATABASE:-(default)}"
 SESSION_FIRESTORE_COLLECTION="${SESSION_FIRESTORE_COLLECTION:-ag_ui_geap_sessions}"
@@ -63,6 +64,23 @@ PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(proje
 echo "==> Project: ${PROJECT_ID} (number: ${PROJECT_NUMBER}), Region: ${REGION}"
 echo "==> Org Domain for IAP: domain:${ORG_DOMAIN}"
 echo "==> Agent Runtime ReasoningEngine: ${RESOURCE_NAME}"
+
+BUILD_SA_ARGS=()
+if [[ -n "${BUILD_SERVICE_ACCOUNT}" ]]; then
+  build_sa="${BUILD_SERVICE_ACCOUNT#/}"
+  if [[ "${build_sa}" =~ ^projects/[^/[:space:]]+/serviceAccounts/[^/@[:space:]]+@[^/@[:space:]]+$ ]]; then
+    BUILD_SA_RESOURCE="${build_sa}"
+  elif [[ "${build_sa}" =~ ^[^/@:[:space:]]+@([^/.[:space:]]+)\.iam\.gserviceaccount\.com$ ]]; then
+    BUILD_SA_RESOURCE="projects/${BASH_REMATCH[1]}/serviceAccounts/${build_sa}"
+  elif [[ "${build_sa}" =~ ^[^/@:[:space:]]+@[^/@[:space:]]+$ ]]; then
+    BUILD_SA_RESOURCE="projects/${PROJECT_ID}/serviceAccounts/${build_sa}"
+  else
+    echo "ERROR: Invalid BUILD_SERVICE_ACCOUNT='${BUILD_SERVICE_ACCOUNT}'. Expected an email or 'projects/<project>/serviceAccounts/<email>'." >&2
+    exit 1
+  fi
+  BUILD_SA_ARGS=("--build-service-account=${BUILD_SA_RESOURCE}")
+  echo "==> Cloud Build SA: ${BUILD_SA_RESOURCE}"
+fi
 
 MIDDLEWARE_ENV="AG_UI_GEAP_MODE=geap,AG_UI_GEAP_RESOURCE_NAME=${RESOURCE_NAME},AG_UI_GEAP_SESSION_STORE=${SESSION_STORE},AG_UI_GEAP_TRUST_FORWARDED_USER_ID=false"
 case "${SESSION_STORE}" in
@@ -96,6 +114,7 @@ gcloud run deploy "${MIDDLEWARE_SERVICE}" \
   --project="${PROJECT_ID}" \
   --region="${REGION}" \
   --source="${REPO_ROOT}/middleware" \
+  ${BUILD_SA_ARGS[@]+"${BUILD_SA_ARGS[@]}"} \
   --no-allow-unauthenticated \
   --set-env-vars="${MIDDLEWARE_ENV}" \
   --quiet
@@ -112,6 +131,7 @@ gcloud beta run deploy "${FRONTEND_SERVICE}" \
   --project="${PROJECT_ID}" \
   --region="${REGION}" \
   --source="${REPO_ROOT}/frontend" \
+  ${BUILD_SA_ARGS[@]+"${BUILD_SA_ARGS[@]}"} \
   --iap \
   --no-allow-unauthenticated \
   --set-env-vars="AG_UI_MIDDLEWARE_URL=${MIDDLEWARE_URL}/agent" \

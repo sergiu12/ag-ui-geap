@@ -13,6 +13,7 @@ from ag_ui_geap.cli import (
     build_middleware_env,
     build_parser,
     main,
+    normalize_build_service_account,
     render_dockerfile,
     resolve_package_spec,
 )
@@ -118,7 +119,145 @@ def test_build_deploy_command_respects_flags() -> None:
     assert "--region=europe-west1" in cmd
     assert "--no-allow-unauthenticated" in cmd
     assert "--service-account=mw@my-gcp-project.iam.gserviceaccount.com" in cmd
+    assert not any(arg.startswith("--build-service-account=") for arg in cmd)
     assert env_vars["AG_UI_GEAP_LOG_LEVEL"] == "INFO"
+
+
+def test_normalize_build_service_account_accepts_full_resource_and_emails() -> None:
+    # Full resource name passes through unchanged (including stripping optional leading slash).
+    full = "projects/shared-ci/serviceAccounts/builder@shared-ci.iam.gserviceaccount.com"
+    assert normalize_build_service_account(full, default_project="target-proj") == full
+    assert normalize_build_service_account(f"/{full}", default_project="target-proj") == full
+
+    # Same-project bare user-managed SA email.
+    assert normalize_build_service_account(
+        "sgb7000-builder@my-gcp-project.iam.gserviceaccount.com",
+        default_project="my-gcp-project",
+    ) == (
+        "projects/my-gcp-project/serviceAccounts/"
+        "sgb7000-builder@my-gcp-project.iam.gserviceaccount.com"
+    )
+
+    # Cross-project bare user-managed SA email extracts the SA's own project ID.
+    assert normalize_build_service_account(
+        "ci-builder@shared-ci-proj.iam.gserviceaccount.com",
+        default_project="app-target-proj",
+    ) == (
+        "projects/shared-ci-proj/serviceAccounts/ci-builder@shared-ci-proj.iam.gserviceaccount.com"
+    )
+
+    # Non-.iam.gserviceaccount.com bare email falls back to --project.
+    assert normalize_build_service_account(
+        "123456789012-compute@developer.gserviceaccount.com",
+        default_project="my-gcp-project",
+    ) == (
+        "projects/my-gcp-project/serviceAccounts/123456789012-compute@developer.gserviceaccount.com"
+    )
+
+
+@pytest.mark.parametrize(
+    "bad_value",
+    [
+        "",
+        "   ",
+        "not-an-email",
+        "serviceAccount:builder@my-proj.iam.gserviceaccount.com",
+        "projects/my-proj/serviceAccounts/",
+        "projects//serviceAccounts/builder@my-proj.iam.gserviceaccount.com",
+        "projects/my-proj/locations/us-central1/foo",
+        "builder@sub.example.com.iam.gserviceaccount.com",
+        "builder@my-proj.iam.gserviceaccount.com --extra",
+    ],
+)
+def test_normalize_build_service_account_rejects_invalid_values(bad_value: str) -> None:
+    with pytest.raises(ValueError):
+        normalize_build_service_account(bad_value, default_project="my-proj")
+
+
+def test_build_deploy_command_forwards_build_service_account_bare_and_full() -> None:
+    parser = build_parser()
+    base_argv = [
+        "deploy",
+        "--project",
+        "target-proj",
+        "--mode",
+        "mock",
+        "--session-store",
+        "memory",
+    ]
+
+    args_same = parser.parse_args(
+        [*base_argv, "--build-service-account", "builder@target-proj.iam.gserviceaccount.com"]
+    )
+    cmd_same = build_deploy_command(args_same, Path("/tmp/src"), build_middleware_env(args_same))
+    assert (
+        "--build-service-account=projects/target-proj/serviceAccounts/"
+        "builder@target-proj.iam.gserviceaccount.com"
+    ) in cmd_same
+
+    args_cross = parser.parse_args(
+        [*base_argv, "--build-service-account", "builder@shared-ci.iam.gserviceaccount.com"]
+    )
+    cmd_cross = build_deploy_command(args_cross, Path("/tmp/src"), build_middleware_env(args_cross))
+    assert (
+        "--build-service-account=projects/shared-ci/serviceAccounts/"
+        "builder@shared-ci.iam.gserviceaccount.com"
+    ) in cmd_cross
+
+    full = "projects/shared-ci/serviceAccounts/builder@shared-ci.iam.gserviceaccount.com"
+    args_full = parser.parse_args([*base_argv, "--build-service-account", full])
+    cmd_full = build_deploy_command(args_full, Path("/tmp/src"), build_middleware_env(args_full))
+    assert f"--build-service-account={full}" in cmd_full
+
+
+def test_deploy_dry_run_includes_normalized_build_service_account(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rc = main(
+        [
+            "deploy",
+            "--project",
+            "my-gcp-project",
+            "--region",
+            "us-central1",
+            "--service",
+            "sgb7000-middleware",
+            "--mode",
+            "mock",
+            "--session-store",
+            "memory",
+            "--build-service-account",
+            "sgb7000-builder@my-gcp-project.iam.gserviceaccount.com",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert (
+        "--build-service-account=projects/my-gcp-project/serviceAccounts/"
+        "sgb7000-builder@my-gcp-project.iam.gserviceaccount.com"
+    ) in out
+
+
+def test_deploy_rejects_invalid_build_service_account(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rc = main(
+        [
+            "deploy",
+            "--project",
+            "my-gcp-project",
+            "--mode",
+            "mock",
+            "--session-store",
+            "memory",
+            "--build-service-account",
+            "not-a-valid-sa",
+            "--dry-run",
+        ]
+    )
+    assert rc == 2
+    assert "Invalid --build-service-account" in capsys.readouterr().err
 
 
 def test_serve_invokes_uvicorn_factory() -> None:

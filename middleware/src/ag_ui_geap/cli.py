@@ -21,6 +21,81 @@ _STORE_EXTRAS: dict[str, str] = {
     "redis": "redis",
 }
 
+_IAM_SA_DOMAIN = ".iam.gserviceaccount.com"
+
+
+def normalize_build_service_account(build_service_account: str, default_project: str) -> str:
+    """Normalize `--build-service-account` to the resource name required by `gcloud run deploy`.
+
+    Accepts either:
+    - A full resource name: ``projects/<project>/serviceAccounts/<email>`` (optional leading ``/``),
+    - A user-managed SA email: ``<name>@<sa-project>.iam.gserviceaccount.com`` (extracts
+      ``<sa-project>`` from the domain so both same-project and cross-project build SAs work), or
+    - Another bare SA email (e.g. ``<project-number>-compute@developer.gserviceaccount.com``),
+      falling back to ``default_project`` as the resource project.
+    """
+    raw = build_service_account.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        raise ValueError(
+            "--build-service-account must be a service account email or "
+            "'projects/<project>/serviceAccounts/<email>'."
+        )
+
+    candidate = raw.lstrip("/")
+    if candidate.startswith("projects/"):
+        parts = candidate.split("/")
+        if (
+            len(parts) != 4
+            or parts[0] != "projects"
+            or not parts[1]
+            or parts[2] != "serviceAccounts"
+            or "@" not in parts[3]
+            or parts[3].startswith("@")
+            or parts[3].endswith("@")
+        ):
+            raise ValueError(
+                f"Invalid --build-service-account resource name '{build_service_account}'; "
+                "expected 'projects/<project>/serviceAccounts/<email>'."
+            )
+        return candidate
+
+    if "@" not in raw or "/" in raw:
+        raise ValueError(
+            f"Invalid --build-service-account '{build_service_account}'; "
+            "expected a service account email or 'projects/<project>/serviceAccounts/<email>'."
+        )
+
+    local_part, domain = raw.split("@", 1)
+    if not local_part or not domain or "@" in domain:
+        raise ValueError(
+            f"Invalid --build-service-account email '{build_service_account}'; "
+            "expected '<name>@<domain>'."
+        )
+
+    if ":" in local_part:
+        raise ValueError(
+            f"Invalid --build-service-account '{build_service_account}'; "
+            "omit any IAM member prefix (such as 'serviceAccount:') and pass either "
+            "the email or 'projects/<project>/serviceAccounts/<email>'."
+        )
+
+    if domain.lower().endswith(_IAM_SA_DOMAIN):
+        sa_project = domain[: -len(_IAM_SA_DOMAIN)]
+        if not sa_project or "." in sa_project:
+            raise ValueError(
+                f"Cannot infer project ID from '--build-service-account={build_service_account}'; "
+                "pass the full resource name 'projects/<project>/serviceAccounts/<email>'."
+            )
+        return f"projects/{sa_project}/serviceAccounts/{raw}"
+
+    project = default_project.strip()
+    if not project:
+        raise ValueError(
+            "--project is required to resolve a non-.iam.gserviceaccount.com "
+            "--build-service-account email."
+        )
+    return f"projects/{project}/serviceAccounts/{raw}"
+
 
 def resolve_package_spec(session_store: str, package_spec: str | None = None) -> str:
     """Resolve the pip requirement installed in the generated Cloud Run Dockerfile."""
@@ -104,6 +179,12 @@ def build_deploy_command(
     ]
     if args.service_account:
         cmd.append(f"--service-account={args.service_account}")
+    if args.build_service_account:
+        normalized_build_sa = normalize_build_service_account(
+            args.build_service_account,
+            default_project=args.project,
+        )
+        cmd.append(f"--build-service-account={normalized_build_sa}")
     return cmd
 
 
@@ -313,6 +394,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--service-account",
         default=None,
         help="Runtime service account email for the Cloud Run service.",
+    )
+    deploy_p.add_argument(
+        "--build-service-account",
+        default=None,
+        help=(
+            "Cloud Build service account for `gcloud run deploy --source` "
+            "(either a bare email or 'projects/<project>/serviceAccounts/<email>')."
+        ),
     )
     deploy_p.add_argument(
         "--invoker-sa",

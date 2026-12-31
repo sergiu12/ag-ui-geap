@@ -50,10 +50,15 @@ ag-ui-geap deploy \
   --region us-central1 \
   --service ag-ui-geap-middleware \
   --resource-name "projects/<project-number>/locations/us-central1/reasoningEngines/<id>" \
-  --session-store firestore
+  --session-store firestore \
+  --service-account "ag-ui-middleware@your-gcp-project.iam.gserviceaccount.com" \
+  --build-service-account "ag-ui-builder@your-gcp-project.iam.gserviceaccount.com" \
+  --invoker-sa "ag-ui-frontend@your-gcp-project.iam.gserviceaccount.com"
 ```
 
 Pass `--dry-run` to preview the generated `Dockerfile` and `gcloud` command without deploying.
+
+**Least-privilege builds (`--build-service-account`):** On projects where `constraints/iam.automaticIamGrantsForDefaultServiceAccounts` is enforced, the default Compute Engine service account has no IAM roles and `gcloud run deploy --source` fails during Cloud Build. Pass `--build-service-account` with either a bare service account email (normalized to `projects/<sa-project>/serviceAccounts/<email>`, supporting both same-project and cross-project accounts) or a full `projects/<project>/serviceAccounts/<email>` resource name. Grant the build service account [`roles/run.builder`](https://docs.cloud.google.com/run/docs/configuring/services/build-service-account) on the project and grant the deployer `roles/iam.serviceAccountUser` on the build (and runtime) service accounts.
 
 The service exposes `POST /agent` (AG-UI `RunAgentInput` in, AG-UI SSE out) and `GET /healthz`. Point a CopilotKit `HttpAgent` at `/agent`.
 

@@ -1,4 +1,4 @@
-# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.5.1)
+# ag-ui-geap: Connect ADK Agents on Google Cloud Gemini Platform Agent Runtime to CopilotKit via AG-UI (v0.6.0)
 
 > [!CAUTION]
 > **Disclaimer**
@@ -11,7 +11,7 @@ A lightweight **AG-UI protocol middleware** that connects standard **Google ADK 
 
 **What is Agent Runtime?** [Agent Runtime](https://docs.cloud.google.com/gemini/platform/build/runtime) (formerly Vertex AI Agent Engine) is the fully managed, opinionated runtime on Gemini Platform for deploying, operating, and scaling agents built with ADK, LangChain, LangGraph, or other frameworks. It takes care of serving infrastructure, scaling, IAM, and VPC Service Controls, and exposes each deployed agent as a `ReasoningEngine` resource with `:query` and `:streamQuery` endpoints.
 
-**Version:** `0.5.1`
+**Version:** `0.6.0`
 
 ## Highlights
 
@@ -205,7 +205,27 @@ Beyond service-to-service Cloud Run IAM/OIDC and ADC OAuth2, `ag-ui-geap` suppor
 
 ## Deploying to Cloud Run (IAM Middleware + Org-Only IAP Frontend)
 
-Use [`deploy/deploy-cloud-run.sh`](deploy/deploy-cloud-run.sh) to deploy both Cloud Run services and wire up service-to-service OIDC IAM and native Cloud Run IAP. By default it deploys the middleware with `SESSION_STORE=firestore` (or override with `SESSION_STORE=gcs SESSION_GCS_BUCKET=...`, `SESSION_STORE=stateless`, etc.).
+### Standalone Middleware (`ag-ui-geap deploy` CLI)
+
+If you only want to deploy the middleware to Cloud Run for an existing ADK agent on Agent Runtime (no `Dockerfile` required — see [middleware/README.md](middleware/README.md)):
+
+```bash
+uvx "ag-ui-geap>=0.6.0" deploy \
+  --project "$PROJECT_ID" \
+  --region "$REGION" \
+  --service ag-ui-geap-middleware \
+  --mode geap \
+  --resource-name "$RESOURCE_NAME" \
+  --service-account "ag-ui-middleware@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --build-service-account "ag-ui-builder@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --invoker-sa "ag-ui-frontend@${PROJECT_ID}.iam.gserviceaccount.com"
+```
+
+Use `--build-service-account` (bare email or `projects/<project>/serviceAccounts/<email>`) on projects where `constraints/iam.automaticIamGrantsForDefaultServiceAccounts` disables automatic grants on the default Compute Engine service account. Grant the build service account [`roles/run.builder`](https://docs.cloud.google.com/run/docs/configuring/services/build-service-account) on the project and grant the deployer `roles/iam.serviceAccountUser` on the build and runtime service accounts.
+
+### Full Stack (Middleware + CopilotKit Frontend)
+
+Use [`deploy/deploy-cloud-run.sh`](deploy/deploy-cloud-run.sh) to deploy both Cloud Run services and wire up service-to-service OIDC IAM and native Cloud Run IAP. By default it deploys the middleware with `SESSION_STORE=firestore` (or override with `SESSION_STORE=gcs SESSION_GCS_BUCKET=...`, `SESSION_STORE=stateless`, etc., and set optional `BUILD_SERVICE_ACCOUNT` for least-privilege Cloud Build).
 
 Put your configuration in `deploy/.env` (gitignored). `PROJECT_ID`, `ORG_DOMAIN`, and `RESOURCE_NAME` are required:
 

@@ -5,6 +5,12 @@ All notable changes to `ag-ui-geap` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-31
+
+### Added
+- **`--build-service-account` for `ag-ui-geap deploy`:** Supports deploying from source with a dedicated least-privilege Cloud Build service account (such as one granted only `roles/run.builder`) on org-hardened Google Cloud projects where the default Compute Engine service account has no IAM grants. Accepts either a full resource name (`projects/<project>/serviceAccounts/<email>`) or a bare email (normalizing `<name>@<sa-project>.iam.gserviceaccount.com` for both same-project and cross-project accounts, falling back to `--project` for other bare SA emails, and rejecting malformed inputs cleanly).
+- **`BUILD_SERVICE_ACCOUNT` in `deploy/deploy-cloud-run.sh` and `deploy/.env.example`:** Forwards the normalized `--build-service-account` flag to both middleware and frontend `gcloud run deploy --source` calls when configured.
+
 ## [0.5.1] - 2026-12-31
 
 ### Fixed
