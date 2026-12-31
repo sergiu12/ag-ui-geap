@@ -50,6 +50,8 @@ REGION="${REGION:-us-central1}"
 MIDDLEWARE_SERVICE="${MIDDLEWARE_SERVICE:-ag-ui-geap-middleware}"
 FRONTEND_SERVICE="${FRONTEND_SERVICE:-ag-ui-geap-frontend}"
 BUILD_SERVICE_ACCOUNT="${BUILD_SERVICE_ACCOUNT:-}"
+MIDDLEWARE_SERVICE_ACCOUNT="${MIDDLEWARE_SERVICE_ACCOUNT:-}"
+FRONTEND_SERVICE_ACCOUNT="${FRONTEND_SERVICE_ACCOUNT:-}"
 SESSION_STORE="${SESSION_STORE:-firestore}"
 SESSION_FIRESTORE_DATABASE="${SESSION_FIRESTORE_DATABASE:-(default)}"
 SESSION_FIRESTORE_COLLECTION="${SESSION_FIRESTORE_COLLECTION:-ag_ui_geap_sessions}"
@@ -80,6 +82,15 @@ if [[ -n "${BUILD_SERVICE_ACCOUNT}" ]]; then
   fi
   BUILD_SA_ARGS=("--build-service-account=${BUILD_SA_RESOURCE}")
   echo "==> Cloud Build SA: ${BUILD_SA_RESOURCE}"
+fi
+
+MW_SA_ARGS=()
+if [[ -n "${MIDDLEWARE_SERVICE_ACCOUNT}" ]]; then
+  MW_SA_ARGS=("--service-account=${MIDDLEWARE_SERVICE_ACCOUNT}")
+fi
+FE_SA_ARGS=()
+if [[ -n "${FRONTEND_SERVICE_ACCOUNT}" ]]; then
+  FE_SA_ARGS=("--service-account=${FRONTEND_SERVICE_ACCOUNT}")
 fi
 
 MIDDLEWARE_ENV="AG_UI_GEAP_MODE=geap,AG_UI_GEAP_RESOURCE_NAME=${RESOURCE_NAME},AG_UI_GEAP_SESSION_STORE=${SESSION_STORE},AG_UI_GEAP_TRUST_FORWARDED_USER_ID=false"
@@ -114,6 +125,7 @@ gcloud run deploy "${MIDDLEWARE_SERVICE}" \
   --project="${PROJECT_ID}" \
   --region="${REGION}" \
   --source="${REPO_ROOT}/middleware" \
+  ${MW_SA_ARGS[@]+"${MW_SA_ARGS[@]}"} \
   ${BUILD_SA_ARGS[@]+"${BUILD_SA_ARGS[@]}"} \
   --no-allow-unauthenticated \
   --set-env-vars="${MIDDLEWARE_ENV}" \
@@ -131,6 +143,7 @@ gcloud beta run deploy "${FRONTEND_SERVICE}" \
   --project="${PROJECT_ID}" \
   --region="${REGION}" \
   --source="${REPO_ROOT}/frontend" \
+  ${FE_SA_ARGS[@]+"${FE_SA_ARGS[@]}"} \
   ${BUILD_SA_ARGS[@]+"${BUILD_SA_ARGS[@]}"} \
   --iap \
   --no-allow-unauthenticated \

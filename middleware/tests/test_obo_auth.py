@@ -258,3 +258,44 @@ async def test_case2_pattern_a_adk_request_credential_redacts_secret_and_resumes
     assert "Authorization completed for alice@example.com" in "".join(text_chunks)
     # Same GEAP session reused across consent & resume turns.
     assert len(runtime.created_sessions) == 1
+
+
+async def test_case2_pattern_a_redacts_secrets_in_adk_request_credential_response() -> None:
+    async def _adk_stream() -> Any:
+        yield {
+            "id": "evt-resp-secret",
+            "author": "sgb7000",
+            "content": {
+                "role": "user",
+                "parts": [
+                    {
+                        "function_response": {
+                            "id": "call-auth-1",
+                            "name": "adk_request_credential",
+                            "response": {
+                                "status": "authorized",
+                                "access_token": "leak-access-token",
+                                "refresh_token": "leak-refresh-token",
+                                "id_token": "leak-id-token",
+                                "apiKey": "leak-api-key",
+                                "nested": {"client_secret": "leak-client-secret"},
+                            },
+                        }
+                    }
+                ],
+            },
+        }
+
+    translated = [e async for e in translate_adk_stream(_adk_stream(), "t-1", "r-1")]
+    results = [e for e in translated if e.type.value == "TOOL_CALL_RESULT"]
+    assert len(results) == 1
+    body = results[0].content
+    for forbidden in (
+        "leak-access-token",
+        "leak-refresh-token",
+        "leak-id-token",
+        "leak-api-key",
+        "leak-client-secret",
+    ):
+        assert forbidden not in body
+    assert json.loads(body) == {"status": "authorized", "nested": {}}

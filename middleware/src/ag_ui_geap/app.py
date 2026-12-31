@@ -37,27 +37,44 @@ ALLOWED_MODELS: frozenset[str] = frozenset(
         "gemini-3.8-flash",
         "gemini-4-hydrogen",
         "gemini-4-neon",
-        "gemini-4-argon",
         "gemini-4-carbon",
     }
 )
 
 
-def _resolve_model(input_data: RunAgentInput) -> str | None:
+def _is_model_allowed(model: str, cfg: Settings) -> bool:
+    """Return True if `model` is permitted by `cfg.allowed_models` (or wildcard `*`)."""
+    allowed = cfg.allowed_models
+    return "*" in allowed or model in allowed
+
+
+def _resolve_model(input_data: RunAgentInput, cfg: Settings) -> str | None:
     """Resolve an optional allowlisted Gemini model from AG-UI state or forwarded_props."""
     state = input_data.state
     if isinstance(state, dict):
         selected = state.get("selected_model")
-        if isinstance(selected, str) and selected in ALLOWED_MODELS:
+        if isinstance(selected, str) and selected.strip() and _is_model_allowed(selected, cfg):
             return selected
 
     props = input_data.forwarded_props
     if isinstance(props, dict):
         selected = props.get("model")
-        if isinstance(selected, str) and selected in ALLOWED_MODELS:
+        if isinstance(selected, str) and selected.strip() and _is_model_allowed(selected, cfg):
             return selected
 
     return None
+
+
+def _format_client_error(exc: Exception, *, expose_details: bool) -> str:
+    """Format an unhandled exception safely for browser-visible `RUN_ERROR` events."""
+    if expose_details:
+        return str(exc)
+    status_code = getattr(exc, "status_code", None)
+    if isinstance(status_code, int):
+        return (
+            f"Upstream Agent Runtime error (HTTP {status_code}). Check middleware logs for details."
+        )
+    return "Agent execution failed. Check middleware logs for details."
 
 
 def _extract_latest_user_message(input_data: RunAgentInput) -> str:
@@ -263,7 +280,7 @@ def create_app(
         encoder = EventEncoder(accept=accept_header) if accept_header else EventEncoder()
         user_id = _resolve_user_id(input_data, request, cfg)
         user_message = _extract_adk_message(input_data)
-        selected_model = _resolve_model(input_data)
+        selected_model = _resolve_model(input_data, cfg)
         user_state_delta = _extract_user_state_delta(request, cfg)
 
         async def event_stream() -> AsyncIterator[str]:
@@ -312,6 +329,7 @@ def create_app(
                     adk_events=adk_stream,
                     thread_id=input_data.thread_id,
                     run_id=input_data.run_id,
+                    expose_error_details=cfg.expose_error_details,
                 ):
                     yield encoder.encode(ag_ui_event)
                     if stateless_delta is not None and ag_ui_event.type == EventType.RUN_STARTED:
@@ -322,7 +340,10 @@ def create_app(
                 yield encoder.encode(
                     RunErrorEvent(
                         type=EventType.RUN_ERROR,
-                        message=str(exc),
+                        message=_format_client_error(
+                            exc,
+                            expose_details=cfg.expose_error_details,
+                        ),
                         code=type(exc).__name__,
                     )
                 )

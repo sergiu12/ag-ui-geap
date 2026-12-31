@@ -5,6 +5,28 @@ All notable changes to `ag-ui-geap` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-31
+
+### Added
+- **Configurable model allowlist (`AG_UI_GEAP_ALLOWED_MODELS`):** Defaults to active models (`gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) and supports custom model lists or `["*"]` for downstream ADK agents.
+- **Sanitized client error mode (`AG_UI_GEAP_EXPOSE_ERROR_DETAILS`):** Defaults to `false` so unexpected upstream/runtime exceptions stay in server logs while emitting a safe client-facing `RUN_ERROR` message (opt in with `true` for debugging).
+- **`--firestore-database` for `ag-ui-geap deploy`:** Supports deploying the middleware against named Firestore Native databases (defaulting to `(default)`).
+- **Comma-safe `--env` encoding in `ag-ui-geap deploy`:** Automatically switches `gcloud --set-env-vars` to custom delimiter syntax (e.g., `^@^`) when an `--env` value contains commas (such as JSON list settings like `AG_UI_GEAP_CORS_ALLOW_ORIGINS` or `AG_UI_GEAP_ALLOWED_MODELS`).
+- **Optional runtime service account overrides in `deploy/deploy-cloud-run.sh`:** Added optional `MIDDLEWARE_SERVICE_ACCOUNT` and `FRONTEND_SERVICE_ACCOUNT` in `deploy/deploy-cloud-run.sh` and `deploy/.env.example` for org-hardened Google Cloud projects.
+- **Hero UI screenshot & documentation overhaul:** Added `docs/game-builder-ui.png`, a "Choose Your Path" quick-pick table, an ADK SSE → AG-UI event mapping table, CopilotKit `HttpAgent` wiring snippets, explicit Cloud Run/QA prerequisites, and a rewritten `agent/sgb7000/README.md` referencing `agent/sgb7000/.env.example`.
+
+### Changed
+- **Removed deprecated `gemini-4-argon`:** Dropped `gemini-4-argon` (deprecated Dec 15, 2026; unavailable to new Google Cloud projects) from middleware defaults, `agent/sgb7000`, and the frontend model dropdown.
+- **Clean Hatchling sdist:** Excluded `Dockerfile`, `.dockerignore`, and `.gitignore` from the PyPI source distribution (`middleware/pyproject.toml`).
+- **Cleaned up `agent/sgb7000` scaffold artifacts:** Replaced starter weather-agent eval cases in `basic-dataset.json` with `sgb7000` game-builder prompts, removed stale `.agents-cli-spec.md` reference from `GEMINI.md`, and repacked `deployment/terraform/shared/dummy_source.b64` without upstream macOS AppleDouble metadata.
+
+### Security
+- **Redacted `adk_request_credential` `function_response` payloads:** `translator.py` now recursively redacts secrets in `adk_request_credential` tool responses as well as calls, and expands `_REDACTED_KEYS` to cover `id_token`, `idToken`, `accessToken`, `refreshToken`, `api_key`, and `apiKey`.
+- **Documented Cloud Run IAP JWT trust boundary:** Explicitly documented in `README.md` and `frontend/app/api/copilotkit/route.ts` that in-process IAP JWT decoding relies on `--iap --no-allow-unauthenticated` with only the IAP service agent holding `roles/run.invoker`.
+
+### Fixed
+- **Fixed `run_in_computer_use.py` README invocation:** Added the required `--agent-engine-name` flag and documented non-IAP target URL / sandbox prerequisites.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

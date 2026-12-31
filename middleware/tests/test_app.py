@@ -267,3 +267,99 @@ async def test_stateless_mode_emits_signed_state_delta_and_reuses_session_across
         resp3 = await client_b.post("/agent", json=payload_tampered)
     assert resp3.status_code == 200
     assert len(shared_runtime.created_sessions) == 2
+
+
+async def test_configurable_allowed_models_and_deprecated_argon_excluded() -> None:
+    runtime_default = MockRuntimeClient()
+    app_default = create_app(settings=Settings(mode="mock"), runtime_client=runtime_default)
+
+    payload_argon = {
+        "threadId": "t-model-1",
+        "runId": "r-1",
+        "state": {"selected_model": "gemini-4-argon"},
+        "messages": [{"id": "m1", "role": "user", "content": "Hello"}],
+        "tools": [],
+        "context": [],
+        "forwardedProps": {},
+    }
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app_default), base_url="http://test"
+    ) as client:
+        resp = await client.post("/agent", json=payload_argon)
+    assert resp.status_code == 200
+    # Deprecated gemini-4-argon is no longer accepted by default.
+    assert runtime_default.requested_models == [None]
+
+    runtime_custom = MockRuntimeClient()
+    app_custom = create_app(
+        settings=Settings(mode="mock", allowed_models=["gemini-2.5-flash"]),
+        runtime_client=runtime_custom,
+    )
+    payload_custom = {
+        **payload_argon,
+        "state": {"selected_model": "gemini-2.5-flash"},
+    }
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app_custom), base_url="http://test"
+    ) as client:
+        resp_custom = await client.post("/agent", json=payload_custom)
+    assert resp_custom.status_code == 200
+    assert runtime_custom.requested_models == ["gemini-2.5-flash"]
+
+    runtime_wild = MockRuntimeClient()
+    app_wild = create_app(
+        settings=Settings(mode="mock", allowed_models=["*"]),
+        runtime_client=runtime_wild,
+    )
+    payload_wild = {**payload_argon, "state": {"selected_model": "custom-fine-tuned-model"}}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app_wild), base_url="http://test"
+    ) as client:
+        resp_wild = await client.post("/agent", json=payload_wild)
+    assert resp_wild.status_code == 200
+    assert runtime_wild.requested_models == ["custom-fine-tuned-model"]
+
+
+async def test_unhandled_errors_are_sanitized_by_default_and_exposed_when_enabled() -> None:
+    from ag_ui_geap.runtime_client import AgentRuntimeError
+
+    class _FailingRuntime(MockRuntimeClient):
+        async def create_session(self, user_id: str) -> str:
+            raise AgentRuntimeError(
+                "GEAP create_session failed (500): projects/999888777/internal-secret-trace",
+                status_code=500,
+            )
+
+    payload = {
+        "threadId": "t-err-1",
+        "runId": "r-1",
+        "state": {},
+        "messages": [{"id": "m1", "role": "user", "content": "Hello"}],
+        "tools": [],
+        "context": [],
+        "forwardedProps": {},
+    }
+
+    app_safe = create_app(settings=Settings(mode="mock"), runtime_client=_FailingRuntime())
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app_safe), base_url="http://test"
+    ) as client:
+        resp_safe = await client.post("/agent", json=payload)
+    assert resp_safe.status_code == 200
+    assert "999888777" not in resp_safe.text
+    assert "internal-secret-trace" not in resp_safe.text
+    events_safe = _parse_sse_events(resp_safe.text)
+    assert events_safe[-1]["type"] == "RUN_ERROR"
+    assert "HTTP 500" in events_safe[-1]["message"]
+
+    app_debug = create_app(
+        settings=Settings(mode="mock", expose_error_details=True),
+        runtime_client=_FailingRuntime(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app_debug), base_url="http://test"
+    ) as client:
+        resp_debug = await client.post("/agent", json=payload)
+    events_debug = _parse_sse_events(resp_debug.text)
+    assert events_debug[-1]["type"] == "RUN_ERROR"
+    assert "internal-secret-trace" in events_debug[-1]["message"]

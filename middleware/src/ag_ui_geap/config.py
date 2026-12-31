@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     resource_name: str = ""
     default_user_id: str = "ag-ui-user"
     cors_allow_origins: list[str] = []
+    allowed_models: list[str] = [
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-4-carbon",
+    ]
+    expose_error_details: bool = False
     request_timeout_seconds: float = 900.0
     log_level: str = "INFO"
 
@@ -40,7 +47,7 @@ class Settings(BaseSettings):
     user_token_state_key: str = "temp:user_access_token"
 
     # Session mapping persistence: (user_id, thread_id) -> geap_session_id
-    # Local/zero-dependency default is "memory"; recommended production default is "firestore".
+    # Local/zero-dependency default is "memory"; recommended Cloud Run default is "firestore".
     session_store: SessionStoreBackend = "memory"
     session_ttl_seconds: int = 86400 * 7
 

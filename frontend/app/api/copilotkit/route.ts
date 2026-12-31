@@ -39,8 +39,14 @@ function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
 
 /**
  * Extract the authenticated end-user identity injected by Cloud Run native IAP.
- * Cloud Run IAP strips/overwrites `X-Goog-IAP-JWT-Assertion` and
- * `X-Goog-Authenticated-User-Email` at the edge before forwarding to the container.
+ *
+ * Security boundary: This helper validates `iss`, `exp`, and optional
+ * `IAP_JWT_AUDIENCE`, but does NOT cryptographically verify the ES256 signature
+ * against Google's IAP JWKS. That is safe ONLY when the frontend Cloud Run
+ * service is deployed with `--iap --no-allow-unauthenticated` and ONLY the IAP
+ * service agent holds `roles/run.invoker`, guaranteeing that IAP strips and
+ * overwrites `X-Goog-IAP-JWT-Assertion` and `X-Goog-Authenticated-User-Email`
+ * at the edge before traffic reaches this container.
  */
 function extractVerifiedIapUserId(req: NextRequest): string | null {
   const assertion = req.headers.get("x-goog-iap-jwt-assertion")?.trim();

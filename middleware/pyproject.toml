@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ag-ui-geap"
-version = "0.6.0"
+version = "0.7.0"
 description = "AG-UI protocol middleware connecting Google ADK agents on Gemini Platform Agent Runtime to CopilotKit and other AG-UI frontends."
 readme = "README.md"
 license = "Apache-2.0"
@@ -68,6 +68,13 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ag_ui_geap"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "/Dockerfile",
+    "/.dockerignore",
+    "/.gitignore",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

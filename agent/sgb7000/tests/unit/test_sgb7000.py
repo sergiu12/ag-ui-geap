@@ -42,8 +42,8 @@ def test_root_agent_identity_and_thinking() -> None:
     assert "gemini-3.8-flash" in ALLOWED_MODELS
     assert "gemini-4-neon" in ALLOWED_MODELS
     assert "gemini-4-carbon" in ALLOWED_MODELS
-    assert "gemini-4-argon" in ALLOWED_MODELS
     assert "gemini-4-hydrogen" in ALLOWED_MODELS
+    assert "gemini-4-argon" not in ALLOWED_MODELS
 
 
 def test_apply_requested_model_overrides_valid_model_and_ignores_invalid() -> None:

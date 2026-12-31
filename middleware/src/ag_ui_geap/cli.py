@@ -134,6 +134,7 @@ def build_middleware_env(args: argparse.Namespace) -> dict[str, str]:
 
     if args.session_store == "firestore":
         env["AG_UI_GEAP_SESSION_FIRESTORE_PROJECT"] = args.firestore_project or args.project
+        env["AG_UI_GEAP_SESSION_FIRESTORE_DATABASE"] = args.firestore_database
         env["AG_UI_GEAP_SESSION_FIRESTORE_COLLECTION"] = args.firestore_collection
     elif args.session_store == "gcs":
         if not args.gcs_bucket:
@@ -158,13 +159,27 @@ def build_middleware_env(args: argparse.Namespace) -> dict[str, str]:
     return env
 
 
+def _format_gcloud_env_vars(env_vars: dict[str, str]) -> str:
+    """Format `gcloud --set-env-vars`, switching to a custom delimiter if any value has commas."""
+    pairs = [f"{k}={v}" for k, v in env_vars.items()]
+    if not any("," in pair for pair in pairs):
+        return ",".join(pairs)
+    for delim in ("@", "|", ";", ":", "~"):
+        if not any(delim in pair for pair in pairs):
+            return f"^{delim}^{delim.join(pairs)}"
+    raise ValueError(
+        "Cannot encode --env values for gcloud --set-env-vars because they contain all "
+        "supported delimiter characters (',', '@', '|', ';', ':', '~')."
+    )
+
+
 def build_deploy_command(
     args: argparse.Namespace,
     source_dir: Path,
     env_vars: dict[str, str],
 ) -> list[str]:
     """Build the `gcloud run deploy` command list."""
-    env_arg = ",".join(f"{k}={v}" for k, v in env_vars.items())
+    env_arg = _format_gcloud_env_vars(env_vars)
     cmd = [
         "gcloud",
         "run",
@@ -372,6 +387,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--firestore-project",
         default=None,
         help="Firestore Google Cloud project ID (defaults to --project).",
+    )
+    deploy_p.add_argument(
+        "--firestore-database",
+        default="(default)",
+        help="Firestore database ID (default: (default)).",
     )
     deploy_p.add_argument(
         "--firestore-collection",

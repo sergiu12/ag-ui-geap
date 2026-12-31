@@ -1,6 +1,6 @@
 # ag-ui-geap
 
-AG-UI protocol middleware that connects Google ADK agents deployed to managed Agent Runtime on Google Cloud Gemini Platform* to CopilotKit and other AG-UI frontends.
+AG-UI protocol middleware that connects Google ADK agents deployed to managed Agent Runtime on Google Cloud Gemini Platform\* to CopilotKit and other AG-UI frontends.
 
 > **Disclaimer:** This code is provided "as-is" as a demonstration only. It is not a Google product or service, and Google offers no support, warranties, or liability for it. Whoever chooses to use it accepts all responsibility for its implementation, use, and maintenance. The views expressed here are solely the author's own.
 
@@ -10,9 +10,9 @@ Agent Runtime serves your ADK agent behind its own `:query` and `:streamQuery` e
 
 ## Features
 
-- Translates Agent Runtime SSE frames into AG-UI `RUN_*`, `REASONING_*`, `TEXT_MESSAGE_*`, `TOOL_CALL_*`, `STEP_*`, and `STATE_DELTA` events, with deduplication of partial and aggregated ADK frames.
-- Pluggable session mapping: Firestore, Cloud Storage, Redis, stateless (signed AG-UI state), or in-memory.
-- Verified end-user identity propagation, ADK OAuth2 credential requests with secret redaction, and ephemeral `temp:` access-token pass-through.
+- Translates Agent Runtime SSE frames into AG-UI `RUN_*`, `REASONING_*`, `TEXT_MESSAGE_*`, `TOOL_CALL_*`, `STEP_*`, and RFC 6902 `add` `STATE_DELTA` events, deduplicating partial and aggregated ADK frames and sanitizing unexpected exceptions by default.
+- Pluggable session mapping: Firestore (default or named database), Cloud Storage, Redis, stateless (HMAC-signed AG-UI state), or in-memory.
+- Verified end-user identity propagation, ADK OAuth2 credential request/response secret redaction, and ephemeral `temp:` access-token pass-through.
 - Mock mode for local development with no cloud dependencies.
 
 ## Install
@@ -26,13 +26,13 @@ Requires Python 3.11+.
 
 ## Quickstart
 
-Run locally against the built-in mock runtime:
+Run locally against the built-in mock runtime (zero cloud credentials):
 
 ```bash
 ag-ui-geap serve --mode mock --port 8080
 ```
 
-Run locally against a deployed agent:
+Run locally against a deployed agent (requires `pip install "ag-ui-geap[firestore]"`, Application Default Credentials, an existing Firestore Native database, `roles/aiplatform.user`, and `roles/datastore.user`; omit `--session-store firestore` to use `memory` locally):
 
 ```bash
 ag-ui-geap serve \
@@ -42,7 +42,7 @@ ag-ui-geap serve \
   --port 8080
 ```
 
-Deploy directly to Cloud Run without writing a `Dockerfile`:
+Deploy directly to Cloud Run without writing a `Dockerfile` (requires authenticated `gcloud` CLI, enabled Cloud Run / Cloud Build / Artifact Registry / Vertex AI / Firestore APIs, and `roles/aiplatform.user` + `roles/datastore.user` on the runtime service account):
 
 ```bash
 ag-ui-geap deploy \
@@ -51,6 +51,7 @@ ag-ui-geap deploy \
   --service ag-ui-geap-middleware \
   --resource-name "projects/<project-number>/locations/us-central1/reasoningEngines/<id>" \
   --session-store firestore \
+  --firestore-database "(default)" \
   --service-account "ag-ui-middleware@your-gcp-project.iam.gserviceaccount.com" \
   --build-service-account "ag-ui-builder@your-gcp-project.iam.gserviceaccount.com" \
   --invoker-sa "ag-ui-frontend@your-gcp-project.iam.gserviceaccount.com"
@@ -60,9 +61,29 @@ Pass `--dry-run` to preview the generated `Dockerfile` and `gcloud` command with
 
 **Least-privilege builds (`--build-service-account`):** On projects where `constraints/iam.automaticIamGrantsForDefaultServiceAccounts` is enforced, the default Compute Engine service account has no IAM roles and `gcloud run deploy --source` fails during Cloud Build. Pass `--build-service-account` with either a bare service account email (normalized to `projects/<sa-project>/serviceAccounts/<email>`, supporting both same-project and cross-project accounts) or a full `projects/<project>/serviceAccounts/<email>` resource name. Grant the build service account [`roles/run.builder`](https://docs.cloud.google.com/run/docs/configuring/services/build-service-account) on the project and grant the deployer `roles/iam.serviceAccountUser` on the build (and runtime) service accounts.
 
-The service exposes `POST /agent` (AG-UI `RunAgentInput` in, AG-UI SSE out) and `GET /healthz`. Point a CopilotKit `HttpAgent` at `/agent`.
+## Connect a CopilotKit Frontend
 
-Or embed it in your own code:
+The service exposes `POST /agent` (AG-UI `RunAgentInput` in, AG-UI SSE out) and `GET /healthz`. Point a CopilotKit `HttpAgent` at `/agent`:
+
+```ts
+import { CopilotRuntime, ExperimentalEmptyAdapter, copilotRuntimeNextJSAppRouterEndpoint } from "@copilotkit/runtime";
+import { HttpAgent } from "@ag-ui/client";
+
+const runtime = new CopilotRuntime({
+  agents: {
+    myAgent: new HttpAgent({
+      url: process.env.AG_UI_MIDDLEWARE_URL ?? "http://127.0.0.1:8080/agent",
+      headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+    }),
+  },
+  forwardHeaders: {
+    deny: ["authorization", "x-serverless-authorization", "x-ag-ui-user-id", "x-ag-ui-user-access-token"],
+    denyPrefixes: ["x-goog-", "x-cloud-", "x-forwarded-"],
+  },
+});
+```
+
+Or embed the FastAPI app in your own Python service:
 
 ```python
 from ag_ui_geap import FirestoreSessionStore, Settings, create_app
@@ -85,9 +106,11 @@ Settings are read from environment variables prefixed with `AG_UI_GEAP_` (loadin
 |---|---|---|
 | `AG_UI_GEAP_MODE` | `geap` | `geap` to call Agent Runtime, `mock` for local development |
 | `AG_UI_GEAP_RESOURCE_NAME` | | Full `ReasoningEngine` resource name |
+| `AG_UI_GEAP_ALLOWED_MODELS` | `["gemini-3.8-flash","gemini-4-hydrogen","gemini-4-neon","gemini-4-carbon"]` | Allowlisted per-turn model override IDs (set `["*"]` to forward any model ID) |
+| `AG_UI_GEAP_EXPOSE_ERROR_DETAILS` | `false` | Keep unexpected exception details in server logs only (`true` streams raw exception text in `RUN_ERROR`) |
 | `AG_UI_GEAP_CORS_ALLOW_ORIGINS` | `[]` | Explicit CORS origins (disabled by default) |
 | `AG_UI_GEAP_SESSION_STORE` | `memory` | `memory`, `firestore`, `gcs`, `redis`, or `stateless` |
-| `AG_UI_GEAP_SESSION_FIRESTORE_DATABASE` | `(default)` | Firestore database |
+| `AG_UI_GEAP_SESSION_FIRESTORE_DATABASE` | `(default)` | Firestore database ID |
 | `AG_UI_GEAP_SESSION_GCS_BUCKET` | | Bucket for the `gcs` store |
 | `AG_UI_GEAP_SESSION_REDIS_URL` | | Redis URL for the `redis` store |
 | `AG_UI_GEAP_SESSION_STATELESS_SECRET` | | HMAC secret for the `stateless` store |
@@ -98,7 +121,7 @@ See `ag_ui_geap.config.Settings` for the full list.
 
 ## More
 
-The [GitHub repository](https://github.com/sergiu12/ag-ui-geap) has a full reference app (a CopilotKit v2 frontend and an ADK agent), a Cloud Run deployment script with IAP and service-to-service IAM, and end-to-end tests.
+The [GitHub repository](https://github.com/sergiu12/ag-ui-geap) has a full reference app (a CopilotKit frontend and an ADK agent), a Cloud Run deployment script with IAP and service-to-service IAM, and end-to-end tests.
 
 \*Gemini Platform was formerly known as Gemini Enterprise Agent Platform (GEAP) and Vertex AI.
 

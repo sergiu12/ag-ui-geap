@@ -297,3 +297,29 @@ def test_deploy_executes_gcloud_and_prints_url(
     assert rc == 0
     assert run_m.call_count == 2
     assert "Deployed my-mw: https://my-mw-abc-uc.a.run.app" in capsys.readouterr().out
+
+
+def test_deploy_firestore_database_and_comma_safe_env_vars() -> None:
+    parser = build_parser()
+    args = parser.parse_args(
+        [
+            "deploy",
+            "--project",
+            "my-gcp-project",
+            "--mode",
+            "mock",
+            "--session-store",
+            "firestore",
+            "--firestore-database",
+            "ag-ui-sessions-db",
+            "--env",
+            'AG_UI_GEAP_CORS_ALLOW_ORIGINS=["https://a.example","https://b.example"]',
+        ]
+    )
+    env_vars = build_middleware_env(args)
+    assert env_vars["AG_UI_GEAP_SESSION_FIRESTORE_DATABASE"] == "ag-ui-sessions-db"
+    cmd = build_deploy_command(args, Path("/tmp/src"), env_vars)
+    env_flag = next(a for a in cmd if a.startswith("--set-env-vars="))
+    assert env_flag.startswith("--set-env-vars=^@^")
+    assert "AG_UI_GEAP_SESSION_FIRESTORE_DATABASE=ag-ui-sessions-db" in env_flag
+    assert 'AG_UI_GEAP_CORS_ALLOW_ORIGINS=["https://a.example","https://b.example"]' in env_flag

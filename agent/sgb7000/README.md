@@ -1,95 +1,87 @@
-# sgb7000
+# sgb7000 (Simple Game Builder 7000)
 
-Simple ReAct agent
-Agent generated with `agents-cli` version `1.17.0`
+Reference **Google ADK (`AdkApp`)** agent project for [`ag-ui-geap`](../../README.md). `sgb7000` builds self-contained vanilla HTML5 + CSS + JavaScript arcade games with synthesized Web Audio API sound effects and publishes them to shared session state so the AG-UI middleware streams them directly to the CopilotKit stage.
+
+## How It Integrates with `ag-ui-geap`
+
+- **Shared reactive UI state (`publish_game` → `STATE_DELTA`):** In [`app/agent.py`](app/agent.py), `publish_game` writes the generated game payload to `tool_context.state["current_game"]`. ADK emits an `actions.state_delta` event, which `ag-ui-geap` translates into an AG-UI `STATE_DELTA` (`op: "add"`, `/current_game`) that mounts the game inside the frontend's sandboxed `<iframe srcDoc>`.
+- **Per-turn model switching:** `_apply_requested_model` (`before_model_callback`) reads `run_config.custom_metadata["model"]` (or `state["selected_model"]`) against `ALLOWED_MODELS` (`gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) so users can switch Gemini models from the UI header without redeploying the agent.
+- **Built-in reasoning:** Configured with `BuiltInPlanner(thinking_config=ThinkingConfig(include_thoughts=True, thinking_level=ThinkingLevel.LOW))` so `ag-ui-geap` streams live `REASONING_*` blocks to CopilotKit.
+- **Managed Agent Runtime entrypoint:** [`app/agent_engine_app.py`](app/agent_engine_app.py) exposes the standard `AdkApp(app=adk_definition)` object with zero AG-UI or CopilotKit dependencies inside the agent itself.
 
 ## Project Structure
 
+```text
+agent/sgb7000/
+├── app/
+│   ├── agent.py                 # root_agent, publish_game tool, and per-turn model callback
+│   ├── agent_engine_app.py      # Standard AdkApp entrypoint for Gemini Platform Agent Runtime
+│   ├── fast_api_app.py          # Local ADK / A2A / reasoning_engine HTTP server
+│   └── app_utils/               # Shared session/artifact services, A2A routes, and adapter
+├── deployment/terraform/        # Optional Terraform infrastructure templates (single-project)
+├── tests/
+│   ├── unit/test_sgb7000.py     # Offline unit tests (no LLM or cloud credentials required)
+│   ├── integration/             # Live-LLM integration tests
+│   └── eval/                    # Starter evaluation dataset & LLM-as-judge config
+├── .env.example                 # Local development auth template (Gemini Platform ADC or AI Studio key)
+└── pyproject.toml               # Python 3.11–3.13 dependencies
 ```
-sgb7000/
-├── app/         # Core agent code
-│   ├── agent.py               # Main agent logic
-│   ├── fast_api_app.py        # FastAPI Backend server
-│   └── app_utils/             # App utilities and helpers
-├── tests/                     # Unit, integration, and load tests
-├── GEMINI.md                  # AI-assisted development guide
-└── pyproject.toml             # Project dependencies
-```
 
-> 💡 **Tip:** Use [Antigravity CLI](https://antigravity.google/) for AI-assisted development - project context is pre-configured in `GEMINI.md`.
+## Prerequisites
 
-## Requirements
+- **Python 3.11–3.13** and **[`uv`](https://docs.astral.sh/uv/getting-started/installation/)**
+- **[`agents-cli`](https://google.github.io/agents-cli/guide/evaluation/)** (`uv tool install google-agents-cli`) for local playground, evals, and Agent Runtime deploys
+- **[Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk)** for Gemini Platform ADC and deployment
 
-Before you begin, ensure you have:
-- **uv**: Python package manager (used for all dependency management in this project) - [Install](https://docs.astral.sh/uv/getting-started/installation/) ([add packages](https://docs.astral.sh/uv/concepts/dependencies/) with `uv add <package>`)
-- **agents-cli**: Agents CLI - Install with `uv tool install google-agents-cli`
-- **Google Cloud SDK**: For GCP services - [Install](https://cloud.google.com/sdk/docs/install)
-
-
-## Quick Start
-
-Install `agents-cli` and its skills if not already installed:
+## Offline Unit Tests (No Cloud Credentials)
 
 ```bash
-uvx google-agents-cli setup
+cd agent/sgb7000
+uv sync --dev
+.venv/bin/pytest tests/unit -v
 ```
 
-Install required packages:
+## Local Development & Live Tests (Requires Gemini Credentials)
+
+Copy [`.env.example`](.env.example) to `.env` (gitignored) and configure either Gemini Platform ADC (`GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=global`, with `gcloud auth application-default login`) or a Google AI Studio key (`GEMINI_API_KEY`):
 
 ```bash
-agents-cli install
+cd agent/sgb7000
+cp .env.example .env   # edit .env with your project ID or GEMINI_API_KEY
 ```
 
-Test the agent with a local web server:
+Then launch the interactive local playground or run live integration tests / evaluations:
 
 ```bash
+# Local web playground (calls live Gemini models)
 agents-cli playground
+
+# Live-LLM integration test (calls Gemini API using .env credentials)
+uv run pytest tests/integration/test_agent.py -v
+
+# Starter game-builder evaluation dataset (see tests/eval/datasets/README.md)
+agents-cli eval run
 ```
-
-You can also use features from the [ADK](https://adk.dev/) CLI with `uv run adk`.
-
-## Commands
-
-| Command              | Description                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `agents-cli install` | Install dependencies using uv                                                         |
-| `agents-cli playground` | Launch local development environment                                                  |
-| `agents-cli lint`    | Run code quality checks                                                               |
-| `agents-cli eval`    | Evaluate agent behavior (generate, grade, analyze, and more — see `agents-cli eval --help`) |
-| `uv run pytest tests/unit tests/integration` | Run unit and integration tests                                                        |
-| `agents-cli deploy`  | Deploy agent to Agent Runtime                                                                |
-| `agents-cli publish gemini` | Register deployed agent with Gemini                                    |
-| [A2A Inspector](https://github.com/a2aproject/a2a-inspector) | Launch A2A Protocol Inspector                                                        |
-
-## 🛠️ Project Management
-
-| Command | What It Does |
-|---------|--------------|
-| `agents-cli scaffold enhance` | Add CI/CD pipelines and Terraform infrastructure |
-| `agents-cli infra cicd` | One-command setup of entire CI/CD pipeline + infrastructure |
-| `agents-cli scaffold upgrade` | Auto-upgrade to latest version while preserving customizations |
-
----
-
-## Development
-
-Edit your agent logic in `app/agent.py` and test with `agents-cli playground` - it auto-reloads on save.
 
 ## Deployment
 
+Deploy `sgb7000` to **Google Cloud Gemini Platform Agent Runtime** (requires authenticated `gcloud` CLI, linked billing, and enabled Vertex AI / Gemini Platform APIs):
+
 ```bash
-gcloud config set project <your-project-id>
+cd agent/sgb7000
+gcloud config set project <your-gcp-project-id>
 agents-cli deploy
 ```
 
-To add CI/CD and Terraform, run `agents-cli scaffold enhance`.
-To set up your production infrastructure, run `agents-cli infra cicd`.
+`agents-cli deploy` prints the deployed `ReasoningEngine` resource name:
 
-## Observability
+```text
+projects/<project-number>/locations/<region>/reasoningEngines/<engine-id>
+```
 
-Built-in telemetry exports to Cloud Trace, BigQuery, and Cloud Logging.
+Pass that resource name as `RESOURCE_NAME` (or `--resource-name`) when running `ag-ui-geap serve`, `ag-ui-geap deploy`, or `deploy/deploy-cloud-run.sh` in the [root README](../../README.md#deploying-to-cloud-run).
 
-## A2A Inspector
+## Observability & A2A
 
-This agent supports the [A2A Protocol](https://a2a-protocol.org/). Use the [A2A Inspector](https://github.com/a2aproject/a2a-inspector) to test interoperability.
-See the [A2A Inspector docs](https://github.com/a2aproject/a2a-inspector) for details.
+- Built-in OpenTelemetry instrumentation exports traces and logs to Cloud Trace, Cloud Logging, and BigQuery when deployed.
+- Supports the [A2A Protocol](https://a2a-protocol.org/) and can be inspected with the [A2A Inspector](https://github.com/a2aproject/a2a-inspector).

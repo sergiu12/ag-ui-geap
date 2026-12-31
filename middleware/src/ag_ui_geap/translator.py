@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -30,7 +31,22 @@ from ag_ui.core import (
     ToolCallStartEvent,
 )
 
-_REDACTED_KEYS = frozenset({"client_secret", "clientSecret", "access_token", "refresh_token"})
+logger = logging.getLogger(__name__)
+
+_REDACTED_KEYS = frozenset(
+    {
+        "client_secret",
+        "clientSecret",
+        "access_token",
+        "accessToken",
+        "refresh_token",
+        "refreshToken",
+        "id_token",
+        "idToken",
+        "api_key",
+        "apiKey",
+    }
+)
 
 
 def _redact_secrets(value: Any) -> Any:
@@ -132,6 +148,8 @@ async def translate_adk_stream(
     adk_events: AsyncIterator[dict[str, Any]],
     thread_id: str,
     run_id: str,
+    *,
+    expose_error_details: bool = False,
 ) -> AsyncIterator[BaseEvent]:
     """Translate a stream of raw GEAP/ADK event dicts into AG-UI protocol events."""
     yield RunStartedEvent(
@@ -358,7 +376,10 @@ async def translate_adk_stream(
                     if (end_evt := _close_open_message()) is not None:
                         yield end_evt
                     call_id = str(func_resp.get("id") or f"call-{uuid.uuid4().hex[:12]}")
+                    resp_name = str(func_resp.get("name") or "")
                     resp_payload = func_resp.get("response")
+                    if resp_name == "adk_request_credential":
+                        resp_payload = _redact_secrets(resp_payload)
                     serialized = (
                         resp_payload
                         if isinstance(resp_payload, str)
@@ -380,7 +401,6 @@ async def translate_adk_stream(
                             type=EventType.STEP_FINISHED,
                             step_name=finished_step,
                         )
-                    resp_name = str(func_resp.get("name") or "")
                     if resp_name == "adk_request_credential":
                         clear_auth_delta: list[Any] = [
                             {
@@ -432,12 +452,23 @@ async def translate_adk_stream(
             run_id=run_id,
         )
     except Exception as exc:  # noqa: BLE001
+        logger.exception("Unhandled error while translating ADK stream")
         for evt in _close_open_reasoning():
             yield evt
         if (end_evt := _close_open_message()) is not None:
             yield end_evt
+        status_code = getattr(exc, "status_code", None)
+        if expose_error_details:
+            client_message = str(exc)
+        elif isinstance(status_code, int):
+            client_message = (
+                f"Upstream Agent Runtime error (HTTP {status_code}). "
+                "Check middleware logs for details."
+            )
+        else:
+            client_message = "Agent execution failed. Check middleware logs for details."
         yield RunErrorEvent(
             type=EventType.RUN_ERROR,
-            message=str(exc),
+            message=client_message,
             code=type(exc).__name__,
         )

@@ -2,7 +2,6 @@
 
 This project was scaffolded by agents-cli. The agent code lives in `app/`, and `agents-cli info` prints the project's language and deployment target.
 
-- Resuming? Read `.agents-cli-spec.md` first: it is the approved spec.
 - Before each stage, call the Skill tool with the matching agents-cli skill: `google-agents-cli-workflow` to plan a new capability (memory, OAuth, triggers, sub-agents); `google-agents-cli-scaffold` to create, scaffold or upgrade the project; `google-agents-cli-eval` to evaluate it; `google-agents-cli-deploy` to deploy, add a deployment target or CI/CD, or provision infrastructure; `google-agents-cli-observability` to observe it; `google-agents-cli-publish` to publish it. For ADK API code, call the Skill tool with `google-agents-cli-adk-code`. No Skill tool: read that skill's `SKILL.md` instead.
 - `app/agent.py` exports `root_agent` and `app = App(root_agent=root_agent, name="app")`: `run`, eval and `scaffold enhance` need both names.
 - Tools you write go in their own module beside the agent file (`tools.py`) and return bad input, missing data and no match as results the model can explain, not exceptions.

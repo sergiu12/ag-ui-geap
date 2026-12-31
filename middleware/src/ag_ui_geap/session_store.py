@@ -194,7 +194,7 @@ class GcsSessionStore:
 
 
 class FirestoreSessionStore:
-    """Google Cloud Firestore session store (recommended default for production Cloud Run).
+    """Google Cloud Firestore session store (recommended default for multi-replica Cloud Run).
 
     Stores one lightweight document per `(user_id, thread_id)` with an `expires_at`
     timestamp compatible with Firestore's native TTL policy.
